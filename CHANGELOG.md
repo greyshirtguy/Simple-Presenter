@@ -6,6 +6,29 @@ What each version brought, the newest first. Each version's number leads to its 
 which has the package and the notes written for it at the time. The note at the top of
 the [README](README.md) holds for every one of them: an experiment, not a product for use.
 
+## [0.143](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.143) · 2026-11-29
+
+- Capture, as ProPresenter has it: one of the screens recorded as a video file, sent to
+  a streaming service's server by RTMP, or both, with the app's sound. ProPresenter's
+  Capture Settings window sets it up: a preset, the screen, Disk or RTMP; for a file
+  where it is saved, its codec, size and frame rate; for a stream the address, the key,
+  the Encoding and Save Local Copy; and where the sound goes. It is kept in the
+  workspace's file where ProPresenter keeps it, so a capture set up there is set up here
+  ([Capture](docs/features/capture.md)).
+- A Live button in the toolbar, where ProPresenter's is and with its picture. It opens
+  the Capture Settings window; while a capture runs it shows how long it has run, in
+  green, in yellow while pictures are being dropped, and in red when the server cannot
+  be reached; clicked then, it says how the capture is going, with Stop Capture.
+- A capture is also started and stopped by a Capture action on a slide, in a macro or on
+  a timeline, by a calendar event that ProPresenter set to capture, and by the API's
+  `/v1/capture/` routes, in the form the maintainer's ProPresenter 22 answered them.
+- The video is compressed by the graphics card's encoder where it can be and by the
+  processor where it cannot: the page says which is used when, and what each cost on
+  the laptop this is made on. A stream whose server cannot be reached is tried again
+  every three seconds, and a file can still be read if the app is stopped as it writes.
+- It was tried with FFmpeg's own server on the same computer, and not with a streaming
+  service; and a good deal of it is guessed, which the page lists.
+
 ## [0.142](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.142) · 2026-11-20
 
 - Timecode, as ProPresenter has it: a timeline that follows the timecode a playback rig

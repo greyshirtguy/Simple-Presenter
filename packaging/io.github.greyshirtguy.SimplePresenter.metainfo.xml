@@ -39,6 +39,14 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.143" date="2026-11-29">
+      <description>
+        <p>
+          Capture: a screen recorded as a video file, sent to a streaming service's
+          server by RTMP, or both, set up as ProPresenter's Capture Settings has it.
+        </p>
+      </description>
+    </release>
     <release version="0.142" date="2026-11-20">
       <description>
         <p>
