@@ -274,7 +274,7 @@ QString outside(const Effects &effects)
     static const char *names[] = {"slide", "slideovermedia", "slidewithmedia", "noslide", "media", "nomedia",
                                   "announcement", "announcementovermedia", "announcementwithmedia", "noannouncements",
                                   "advance", "noadvance", "audio", "nomusic", "nosounds", "timer", "look", "message", "messagetime", "note", "problem", "build", "communicate",
-                                  "videoinput", "novideoinput", "notimeline", "mediaseek"};
+                                  "videoinput", "novideoinput", "notimeline", "mediaseek", "capture"};
     QStringList said;
     for (const Effect &effect : effects) {
         if (effect.kind != Effect::Note)
@@ -2041,6 +2041,30 @@ private slots:
     }
 
     // ---- the video input layer
+
+    // A slide's Capture action is passed on to whatever has the capture, with all it says
+    void aCaptureActionIsPassedOn()
+    {
+        State show;
+        Presentation song;
+        song.slides = {slide("a", {}, {QVariantMap {{"kind", "capture"}, {"title", "Start the capture"}, {"done", true}, {"stop", false}, {"presetId", "P1"}}}),
+                       slide("b", {}, {QVariantMap {{"kind", "capture"}, {"title", "Stop the capture"}, {"done", true}, {"stop", true}}})};
+        Effects effects = show.goLive(song.cue(0), false, workspace());
+        QVERIFY(outside(effects).contains("capture"));
+        QVariantMap passed;
+        for (const Effect &effect : effects) {
+            if (effect.kind == Effect::Capture)
+                passed = effect.action;
+        }
+        QCOMPARE(passed.value("stop").toBool(), false);
+        QCOMPARE(passed.value("presetId").toString(), QStringLiteral("P1"));
+        effects = show.goLive(song.cue(1), false, workspace());
+        for (const Effect &effect : effects) {
+            if (effect.kind == Effect::Capture)
+                passed = effect.action;
+        }
+        QCOMPARE(passed.value("stop").toBool(), true);
+    }
 
     void aVideoInputActionPutsTheInputOnItsLayerAndItStays()
     {

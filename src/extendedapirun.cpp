@@ -214,10 +214,11 @@ QVariantMap actionOf(const QVariantMap &asked, QString *error)
     static const QStringList kinds {QStringLiteral("timer"), QStringLiteral("clear"), QStringLiteral("clearGroup"), QStringLiteral("stage"),
                                     QStringLiteral("prop"), QStringLiteral("look"), QStringLiteral("macro"), QStringLiteral("message"),
                                     QStringLiteral("audio"), QStringLiteral("media"), QStringLiteral("mediaPlaylist"),
-                                    QStringLiteral("audioPlaylist"), QStringLiteral("videoInput"), QStringLiteral("communication")};
+                                    QStringLiteral("audioPlaylist"), QStringLiteral("videoInput"), QStringLiteral("communication"),
+                                    QStringLiteral("capture")};
     if (!kinds.contains(made.value(QStringLiteral("kind")).toString())) {
         *error = QStringLiteral("An action's `kind` is one of timer, clear, clear_group, stage, prop, look, macro, message, audio, media, "
-                                "media_playlist, audio_playlist, video_input and communication");
+                                "media_playlist, audio_playlist, video_input, communication and capture");
         return {};
     }
     // A timer's action by its word, as well as by ProPresenter's number

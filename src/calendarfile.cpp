@@ -90,7 +90,13 @@ QVariantMap describeAction(const Event &event)
         if (action.value("name").toString().isEmpty())
             action.insert("name", text(macro.parameter_name()));
     } else if (mirror >= 0) {
+        // What it does is in its ordinary action: start the capture, as one of its
+        // presets has it if it names one, or stop it
+        const rv::data::Action::CaptureType &capture = event.actions(mirror).capture();
         action.insert("kind", QStringLiteral("capture"));
+        action.insert("stop", capture.has_stop());
+        action.insert("presetId", capture.has_stop() ? QString() : text(capture.start().preset_identification().parameter_uuid().string()));
+        action.insert("presetName", capture.has_stop() ? QString() : text(capture.start().preset_identification().parameter_name()));
     } else if (event.has_action() || event.actions_size() > 0) {
         action.insert("kind", QStringLiteral("other"));
     }

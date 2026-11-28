@@ -72,6 +72,9 @@
 //           tokens' are taken.
 //   communication: deviceId, deviceName, and command ("midi", "words", "http" or
 //           "other") with what it says to send (see communications::describe)
+//   capture: stop (whether it stops the capture, or starts it), and for one that
+//           starts it presetId and presetName, of the capture's preset it is started
+//           as, empty for as it is set (see captureaction::describe)
 namespace actions {
 
 // Whether an action is one of those a cue has beside its slide and its media, which

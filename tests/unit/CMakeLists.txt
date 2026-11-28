@@ -501,6 +501,58 @@ target_include_directories(tst_audiomix PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(tst_audiomix PRIVATE Qt6::Core Qt6::Test proproto PkgConfig::FFmpeg)
 add_test(NAME audiomix COMMAND tst_audiomix)
 
+qt_add_executable(tst_captureencoder
+    tst_captureencoder.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.h
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.h
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiomix.h
+    ${PROJECT_SOURCE_DIR}/src/audiomix.cpp
+    ${PROJECT_SOURCE_DIR}/src/captureencoder.h
+    ${PROJECT_SOURCE_DIR}/src/captureencoder.cpp
+)
+target_include_directories(tst_captureencoder PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_captureencoder PRIVATE Qt6::Core Qt6::Test proproto PkgConfig::FFmpeg)
+add_test(NAME captureencoder COMMAND tst_captureencoder)
+
+qt_add_executable(tst_captureaction
+    tst_captureaction.cpp
+    ${PROJECT_SOURCE_DIR}/src/captureaction.h
+    ${PROJECT_SOURCE_DIR}/src/captureaction.cpp
+)
+target_include_directories(tst_captureaction PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_captureaction PRIVATE Qt6::Core Qt6::Test proproto)
+add_test(NAME captureaction COMMAND tst_captureaction)
+
+qt_add_executable(tst_capturesettings
+    tst_capturesettings.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.h
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.h
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.cpp
+    ${PROJECT_SOURCE_DIR}/src/capturesettings.h
+    ${PROJECT_SOURCE_DIR}/src/capturesettings.cpp
+)
+target_include_directories(tst_capturesettings PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_capturesettings PRIVATE Qt6::Core Qt6::Test proproto)
+add_test(NAME capturesettings COMMAND tst_capturesettings)
+
+qt_add_executable(tst_capturefile
+    tst_capturefile.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.h
+    ${PROJECT_SOURCE_DIR}/src/audiolevel.cpp
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.h
+    ${PROJECT_SOURCE_DIR}/src/audiorouting.cpp
+    ${PROJECT_SOURCE_DIR}/src/capturesettings.h
+    ${PROJECT_SOURCE_DIR}/src/capturesettings.cpp
+    ${PROJECT_SOURCE_DIR}/src/capturefile.h
+    ${PROJECT_SOURCE_DIR}/src/capturefile.cpp
+)
+target_include_directories(tst_capturefile PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(tst_capturefile PRIVATE Qt6::Core Qt6::Test proproto)
+add_test(NAME capturefile COMMAND tst_capturefile)
+
 qt_add_executable(tst_mediachannels
     tst_mediachannels.cpp
     ${PROJECT_SOURCE_DIR}/src/mediachannels.h

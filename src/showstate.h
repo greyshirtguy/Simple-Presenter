@@ -139,6 +139,7 @@ struct Effect
         NoTimeline,     // stop the timeline that is playing (timelineplayer.h) of `text`: "presentation", the
                         // presentation's on the slide and media layers, or "announcements"
         MediaSeek,      // send the video that is playing on the media layer to `seconds` into it, and play on from there
+        Capture,        // start the capture, or stop it, as `action` says (see capture.h)
     };
     Kind kind = Note;
     QVariantMap media;

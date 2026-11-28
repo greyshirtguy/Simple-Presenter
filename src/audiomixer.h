@@ -133,6 +133,12 @@ public:
     // The loudest each of the app's channels has been since this was last asked: the
     // first `count` of them (see audiomix::Mixer::takePeaks)
     void takePeaks(float *peaks, int count) { m_mixer.takePeaks(peaks, count); }
+    // The app's channels handed on to a feed as well as sent to the device, or (none) no
+    // longer: for the capture (audiomix::Mixer::setTap). They are handed on only while
+    // the device is open, which is while something is to be heard.
+    void setTap(const std::shared_ptr<audiomix::Feed> &tap) { m_mixer.setTap(tap); }
+    // How many channels the app has
+    int channelCount() const { return int(m_channels.size()); }
 
 signals:
     void channelsChanged();

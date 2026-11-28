@@ -1,6 +1,7 @@
 #include "testhook.h"
 
 #include "benchmark.h"
+#include "capturescreen.h"
 #include "decklink.h"
 #include "ndi.h"
 #include "proremote.h"
@@ -429,6 +430,18 @@ public:
             return QString();
         return picture.pixelColor(qBound(0, int(x * picture.width()), picture.width() - 1),
                                   qBound(0, int(y * picture.height()), picture.height() - 1)).name(QColor::HexArgb);
+    }
+    // A pixel of the picture a capture's screen last handed its encoder, as "#rrggbb", its colours put back together
+    // as a player would put them; the place as shares of the picture. "" before there is one (the screen keeps a
+    // copy only once it has been told to: its `keeping`).
+    Q_INVOKABLE QString capturePixel(QObject *screen, double x, double y)
+    {
+        auto *drawn = qobject_cast<CaptureScreen *>(screen);
+        const QImage picture = drawn ? drawn->picture() : QImage();
+        if (picture.isNull())
+            return QString();
+        return picture.pixelColor(qBound(0, int(x * picture.width()), picture.width() - 1),
+                                  qBound(0, int(y * picture.height()), picture.height() - 1)).name(QColor::HexRgb);
     }
     // Begins keeping how evenly `property` of `item` changes at each sync of the output (MotionTiming, in
     // benchmark.h): what each frame of the output draws of it. And what was kept, which stops keeping it: frames, and

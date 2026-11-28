@@ -92,8 +92,8 @@ QtObject {
             () => {
                 const panes = Lib.findAll(menu.contentItem, i => i.px !== undefined && i.rows !== undefined)
                 kept.panes = panes
-                check("resting the pointer on Add Action opens its menu, of twelve kinds (Audio Playlist, Message and Communication off, there being no audio bin, messages or devices)",
-                      labels() === "[Add Action], Timer…, Clear, Clear Group, Stage…, Audience Look, Prop, Macro, Media Playlist, Video Input, Audio Playlist(off), Message(off), Communication(off)", labels())
+                check("resting the pointer on Add Action opens its menu, of thirteen kinds (Audio Playlist, Message and Communication off, there being no audio bin, messages or devices)",
+                      labels() === "[Add Action], Timer…, Clear, Clear Group, Stage…, Audience Look, Prop, Macro, Media Playlist, Video Input, Audio Playlist(off), Message(off), Communication(off), Capture", labels())
                 check("beside the slide's menu, which stays where it is", panes.length === 2 && menu.opened && near(panes[1].x, panes[0].x + panes[0].width - 4)
                       && panes[1].y >= panes[0].y && panes[1].x + panes[1].width <= win.width, panes.map(p => p.x + "," + p.y).join(" "))
                 const row = menuRow("Clear")

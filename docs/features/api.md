@@ -34,7 +34,8 @@ What is there, by ProPresenter's paths under `/v1/`:
 | **Video inputs** | listed, and one put on the [video input](video-inputs.md) layer; whether one is on it, and clearing it |
 | **Timelines** | a presentation's [timeline](timeline.md) played, paused and rewound, and whether it is running and where its playhead is: the live presentation's, the one open, one by its UUID, one by its place in a playlist, and the announcements' |
 | **Pictures of slides** | any slide of a presentation, by its UUID, or of an item of a playlist, as a JPEG or a PNG of the size asked for (see below) |
-| **The rest** | the workspace's global groups and masks; and, for a client that asks for everything at once, capture (never capturing) |
+| **Capture** | how a [capture](capture.md) is going; how it is set, and setting it up; the codecs that can be chosen for a file and for a stream; starting it and stopping it |
+| **The rest** | the workspace's global groups and masks |
 
 **Streams.** As with ProPresenter, any of those that report something can be asked for
 with `?chunked=true`, and the answer then stays open and sends the thing again each
@@ -65,7 +66,7 @@ of its own, at `/sp/v1/doc/index.html`, which the first page points to.
 the workspace's files (looks, messages, props, playlists, macros, clear groups; of the
 timers, only setting one up is here); the pictures of media, props, masks, stage layouts and themes; the
 chord chart; cancelling a slide's Go To Next Timer (whether one is waiting can be asked); and what waits on things the app does not do
-yet (capture, pausing or moving through the audio bin's music). Those answer 404, as ProPresenter answers what it does not know. Nor is
+yet (pausing or moving through the audio bin's music). Those answer 404, as ProPresenter answers what it does not know. Nor is
 ProPresenter's other form of the API, over TCP/IP, nor its server-sent events.
 
 **Where it is not quite ProPresenter's**:

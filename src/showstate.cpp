@@ -1505,6 +1505,14 @@ void State::runAction(const QVariantMap &action, int depth, const Workspace &wor
         }
         if (!message.isEmpty())
             showMessage(message, effects, values);
+    } else if (kind == QLatin1String("capture")) {
+        // Started or stopped by whatever has the capture (see Capture), which says in the
+        // log what became of it: it may not be set so that it can start.
+        effects << note("action", title);
+        Effect made;
+        made.kind = Effect::Capture;
+        made.action = action;
+        effects << made;
     } else if (kind == QLatin1String("communication")) {
         // Sent by whatever has the devices (see Devices), which says in the log what
         // became of it: the device may not be there, or not connected.

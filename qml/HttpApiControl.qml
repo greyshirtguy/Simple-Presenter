@@ -1230,11 +1230,124 @@ Item {
                 return ok(0)
             return notFound
 
-        // ---- what the app has nothing of yet
+        // ---- capture (see Capture). ProPresenter's four words for how it is going; a
+        // capture that is starting is on its way to active, and one that is finishing its
+        // file is no longer capturing.
         case "capture/status":
-            return ok({ status: "inactive", capture_time: "0:00:00", status_text: "" })
+            return ok({ status: ({ starting: "active", active: "active", caution: "caution", error: "error" })[Capture.state] ?? "inactive",
+                        capture_time: Capture.time, status_text: Capture.statusText })
+        case "capture/settings":
+            return ok(captureSettings())
+        case "capture/settings#PUT": {
+            const wanted = parsed(body)
+            if (wanted === undefined || wanted === null || typeof wanted !== "object")
+                return bad
+            return captureSet(wanted) === "" ? done : bad
+        }
+        case "capture/encodings/{type}": {
+            // (Codecs, by the API's own names for them, which is what ProPresenter 22
+            // lists here for a stream as much as for a file: see capturesettings.h)
+            const listed = Capture.apiEncodings(params.type)
+            return listed === undefined ? notFound : ok(listed)
+        }
+        case "capture/{operation}":
+            if (params.operation === "start")
+                return window.startCapture("the API") === "" ? done : bad
+            if (params.operation === "stop") {
+                window.stopCapture("the API")
+                return done
+            }
+            return notFound
         }
         return undefined
+    }
+
+    // How a capture is set, as ProPresenter's API has it. The shape is its file's of the
+    // API (proApiV1Capture.proto), and a file's is as the maintainer's ProPresenter
+    // 22.0.1 answered on 2026-11-28: a codec by the API's own name for it ("h_264"),
+    // `audio_routing` a list of lists, [[0],[1]] for the first channel to the left and
+    // the second to the right. Two things are GUESSES still: that the outer list is the
+    // capture's channels and the inner the app's (the answer seen reads the same either
+    // way), and that a stream's `encoding` is its codec by the same names, which is what
+    // /v1/capture/encodings/rtmp lists there (no stream's settings have been seen). So
+    // the size, the rate and the bits a second of a stream, which the window's Encoding
+    // sets, are not to be had or set this way.
+    function captureSettings() {
+        const settings = Capture.settings
+        const routes = Capture.soundRoutes
+        const answer = { source: Capture.source.id ?? "",
+                         audio_routing: [0, 1].map(to => routes.map((channels, from) => channels.includes(to) ? from : -1).filter(from => from >= 0)) }
+        if (settings.destination === "rtmp") {
+            answer.rtmp = { server: settings.address, key: settings.key, encoding: settings.codecApi, save_local: settings.saveLocal,
+                            file_location: settings.saveLocal ? settings.folderPath : "" }
+        } else if (settings.destination === "disk") {
+            answer.disk = { file_location: settings.folderPath, codec: settings.codecApi, resolution: { width: settings.width, height: settings.height },
+                            frame_rate: parseFloat(settings.rateName) }
+        }
+        return answer
+    }
+
+    // Sets a capture up from the same shape, as much of it as is given. Answers with
+    // what went wrong, or nothing.
+    function captureSet(wanted) {
+        const changes = {}
+        if (wanted.resi !== undefined)
+            return "Resi is not something this app can send to"
+        if (wanted.source !== undefined) {
+            const at = HttpApi.resolve(Capture.screens, String(wanted.source), "id", "name")
+            if (at < 0)
+                return "There is no such screen"
+            changes.screenId = Capture.screens[at].id
+        }
+        const disk = wanted.disk
+        const rtmp = wanted.rtmp
+        if (disk !== undefined && rtmp !== undefined)
+            return "A capture goes to one or the other"
+        const saveTo = folder => {
+            if (folder === undefined || folder === "")
+                return
+            changes.folderKind = "other"
+            changes.folderPath = String(folder).replace(/^file:\/\//, "")
+        }
+        // A codec by the API's name for it: one of those listed for the destination
+        const codecOf = (name, destination) => Capture.apiEncodings(destination).includes(String(name)) ? Capture.codecOfApiName(String(name)) : -1
+        if (disk !== undefined) {
+            changes.destination = "disk"
+            saveTo(disk.file_location)
+            if (disk.codec !== undefined) {
+                changes.codec = codecOf(disk.codec, "disk")
+                if (changes.codec < 0)
+                    return "There is no such codec here"
+            }
+            if (disk.resolution !== undefined) {
+                changes.width = Number(disk.resolution.width)
+                changes.height = Number(disk.resolution.height)
+            }
+            if (disk.frame_rate !== undefined) {
+                // (The rate of ProPresenter's that is nearest)
+                const asked = Number(disk.frame_rate)
+                changes.rate = Capture.rates.reduce((nearest, rate) => Math.abs(parseFloat(rate.name) - asked) < Math.abs(parseFloat(nearest.name) - asked)
+                                                                         ? rate : nearest).rate
+            }
+        } else if (rtmp !== undefined) {
+            changes.destination = "rtmp"
+            if (rtmp.server !== undefined)
+                changes.address = String(rtmp.server)
+            if (rtmp.key !== undefined)
+                changes.key = String(rtmp.key)
+            if (rtmp.encoding !== undefined) {
+                changes.codec = codecOf(rtmp.encoding, "rtmp")
+                if (changes.codec < 0)
+                    return "There is no such encoding for a stream here"
+            }
+            if (rtmp.save_local !== undefined)
+                changes.saveLocal = rtmp.save_local === true
+            saveTo(rtmp.file_location)
+        }
+        let error = Object.keys(changes).length > 0 ? Capture.set(changes) : ""
+        if (error === "" && Array.isArray(wanted.audio_routing))
+            error = Capture.setSoundRoutes(wanted.audio_routing.map(entry => Array.isArray(entry) ? entry : entry.map ?? []))
+        return error
     }
 
     // ---- telling the API when what it reports may have changed
@@ -1243,6 +1356,12 @@ Item {
     // has nothing to look at again, and these would be JavaScript run for nothing at every
     // change of the show.
     readonly property bool following: HttpApi.streams > 0
+
+    Connections {
+        enabled: control.following
+        target: Capture
+        function onStatusChanged() { HttpApi.changed() }
+    }
 
     // And the process drawing pictures of slides held still while something goes live
     // (see holdPictures), while there is one

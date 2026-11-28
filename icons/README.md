@@ -1,7 +1,7 @@
 # The pictures in this folder
 
 These are the pictures ProPresenter has for things this app has too: a look, the
-screens, the stage, a timer, a prop, a macro, a message, a presentation's
+screens, the stage, a capture, a timer, a prop, a macro, a message, a presentation's
 arrangements, the announcements, a video input, the audio, a presentation, clearing
 each layer, and playing and pausing. The app
 shows them in the toolbar, on the buttons that clear a layer, on the tabs of the show
@@ -23,7 +23,7 @@ The icon pack published with the Bitfocus Companion module for ProPresenter's AP
     IconPack.zip, in the root of that repository
 
 That repository is under the MIT licence, which is given whole at the foot of this
-page, as it asks. The pack has forty pictures; twenty-one of those here are the ones the
+page, as it asks. The pack has forty pictures; twenty-two of those here are the ones the
 app uses.
 
 Two more, `Audio.png` and `Presentation.png`, are not in the pack: the maintainer gave

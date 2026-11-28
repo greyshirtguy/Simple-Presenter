@@ -421,8 +421,12 @@ const QList<Route> &routes()
         get("transport/{layer}/go_to_end");
         get("transport/{layer}/auto_advance");
         remove("transport/{layer}/auto_advance");
-        // What the app has nothing of yet, but which a client may stream with the rest
+        // Capture
         clocked("capture/status");
+        get("capture/settings");
+        put("capture/settings");
+        get("capture/encodings/{type}");
+        get("capture/{operation}");
         // Video inputs
         get("video_inputs");
         get("video_inputs/{id}/trigger");
@@ -442,7 +446,7 @@ bool operates(const Route &route)
                                     QStringLiteral("timer/{id}/{operation}"), QStringLiteral("timer/{id}/increment/{time}"),
                                     QStringLiteral("transport/{layer}/skip_forward/{time}"),
                                     QStringLiteral("transport/{layer}/skip_backward/{time}"),
-                                    QStringLiteral("stage/screen/{id}/layout/{layout_id}")};
+                                    QStringLiteral("stage/screen/{id}/layout/{layout_id}"), QStringLiteral("capture/{operation}")};
     return actions.contains(route.pattern.section(u'/', -1)) || doers.contains(route.pattern)
         || route.pattern.endsWith(QLatin1String("/timeline/{operation}"));
 }

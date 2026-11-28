@@ -14,7 +14,7 @@ cmake --build build          # they are built with the app
 ctest --test-dir build       # add --output-on-failure to see what failed
 ```
 
-So far there are seventy-one:
+So far there are seventy-five:
 
 | Test | What it tries |
 | --- | --- |
@@ -77,6 +77,10 @@ So far there are seventy-one:
 | `tst_clocktext` | How a date and a time are written for a text box linked to the system clock (`src/clocktext.h`): each of the five ways ProPresenter names for each, the twelve and the twenty-four hour clock, both together, in the words of the locale it is given, and where in a pattern the clock goes |
 | `tst_messagefile` | Messages (`src/messagefile.h`), on a file made as ProPresenter wrote the one that was looked at: a message read; a text as its words and its tokens in order; a message made, named, moved and removed; a text with tokens of each kind written as the file keeps them, a token the message has left as it is and one no longer in the text taken out; what a token is given; its theme; how it goes away; and after each, what else of the file is still as it was, to the byte; and what an action that shows a message gives its tokens, read as ProPresenter writes it (a timer token's setting among them), and words given to its text tokens with all else it says kept |
 | `tst_audiomix` | The app's own mixer (`src/audiomix.h`), with no sound device and no player: sound pushed into feeds as a player's thread would, and mixed as a device's thread asks for it; what is heard where, by the routing, Mute, Solo and the test tone; channels' gains; a file at another rate brought to the device's; nothing heard until a feed has its fill, which is what a player hands over at once and the device takes at once (the device's first read, which fills Qt's own buffer, not counted), and a short sound heard all the same; a feed that leaves faded out and let go of; and a device whose clock runs fast kept up with, with no gap |
+| `tst_capturesettings` | The rules about how a capture is set (`src/capturesettings.h`): ProPresenter's codecs and frame rates by their numbers, and which the app makes; what ProPresenter's API calls each codec, and which are listed for a file and for a stream; a stream's Encoding to and from its name; the sizes a picture can be; what stops a capture starting; a stream's address with its key, and without it for the log; what a file is called, and a name no file has yet; how a time is shown; where the sound goes; which encoders are tried, and the quality a graphics card's is run at for a stream |
+| `tst_capturefile` | A workspace's capture settings in ProPresenter's set-up file (`src/capturefile.h`), on a file shaped as ProPresenter 7 wrote the maintainer's: read; each kind of change written with everything else exactly as it was, and a change that changes nothing writing nothing; destinations kept, taken out and put in; where a file is saved, with ProPresenter's own reference to a folder kept until another is chosen; the sound's routing changed and changed back to the byte; presets saved, chosen, replaced and removed; a workspace with no such file; Resi kept until another is chosen; a file that cannot be read left alone |
+| `tst_captureencoder` | What compresses a capture and writes it (`src/captureencoder.h`), with no window, screen or streaming service: pictures handed over and a mixer's sound, and the file that comes of it opened again (its size, the spacing of its pictures, its colours, its sound); H.265; silence where there is no mixer; pictures that come faster than they can be compressed let go of and counted, with the thread that hands them over never kept waiting; a server (FFmpeg's own, listening on this computer) sent H.264 and AAC from a whole picture; a server that is not there said so, with the file going on and a stop not waiting on it; what cannot start saying why; and the try-out of an encoder |
+| `tst_captureaction` | ProPresenter's Capture action (`src/captureaction.h`): a start, with and without a preset, and a stop, read and told in words; made new; one changed into the other; and what a stop of ProPresenter's holds kept |
 | `tst_audiorouting` | Where sound goes (`src/audiorouting.h`): ProPresenter's Auto for a piece of media, as its files have it, and for the device; matrices cut to size and clicked; who is heard by Mute and Solo; a channel's gain by its decibels; the ramps; and what a player is told of a media's sound, nothing for media ProPresenter writes as it is, and the rest from its fields |
 | `tst_audiosetupfile` | The app's channels of sound in ProPresenter's set-up file (`src/audiosetupfile.h`), on folders made for the purpose: what is read from a workspace with no file and from one as ProPresenter writes it (four channels, a device of six with its matrix, and an output for SDI and NDI); what each change writes; and that the rest of the file, the device and its matrix most of all, goes back as it came |
 | `tst_mediachannels` | How many channels of sound a file has (`src/mediachannels.h`), read from files made for the purpose: WAV files of two and of six channels (the second with its layout said, as a surround file says it), a file that is not media, and one that is not there |
@@ -292,6 +296,29 @@ channel with the tone. Last, a text box set in the editor to show ProPresenter's
 Timecode, written to the file and drawn on the output. The song is read with `protoc`
 after: the box and the start as ProPresenter keeps them, and nothing outside its
 timeline changed.
+
+And `capture` works ProPresenter's Capture, with what it needs made in the test's own
+folder: a picture whose quarters are four colours, a video that flashes and beeps at the
+same moments, and two servers that are FFmpeg's own, listening on this computer, of which
+the first takes three seconds of a stream and goes away and the second is there two
+seconds later. The Live button, in its place in the toolbar with ProPresenter's picture,
+and the Capture Settings window, with ProPresenter's rows for a file and for a stream, a
+key shown as dots and a preset saved, chosen and undone by a change; a capture to a file, looked at as it is handed to the encoder (each colour in
+its quarter, the right way up) with the button green, its menu as ProPresenter's and the
+settings held while it runs; the flashing video captured; an encoder that is held up,
+which is caution and yellow; a stream started through the API to the server that goes
+away, red while it is gone and green when the next is found, with a copy saved through
+the gap; the API's settings, its codecs by ProPresenter's names for them, and its
+refusals; a file made by the processor's own
+encoder; a slide's Capture actions starting and stopping it; a stage screen as the
+source; and a capture left running as the app closes. Afterwards the files themselves
+are read with FFmpeg and not by the app: each a whole file of the size, rate and codecs
+it was set to, the four colours in the file and in what the server was sent, how far a
+beep is from its flash (within a fifteenth of a second, and said), both servers sent the
+stream; and the workspace's file and the presentation are read with `protoc`: the
+capture's settings and its preset in ProPresenter's own, everything else as it was, and
+the two actions as ProPresenter writes them. The stream's key is looked for in the log
+and is not there.
 
 And `markers` works playback markers, on a media bin and an audio bin of the test's own
 (a video made with ffmpeg in the test's folder, a still, a tone): the Media Inspector's

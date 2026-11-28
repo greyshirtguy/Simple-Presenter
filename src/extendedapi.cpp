@@ -305,7 +305,7 @@ QList<Operation> table()
                 {in("presentation", kPresentation), in("slide", kSlide), asked("library", "string", kLibraryOf),
                  given("kind", "string", "What it does.", true, {},
                        {"timer", "clear", "clear_group", "stage", "prop", "look", "macro", "message", "audio", "media",
-                        "media_playlist", "audio_playlist", "video_input", "communication"}),
+                        "media_playlist", "audio_playlist", "video_input", "communication", "capture"}),
                  given("properties", "object", "What that kind takes (they may also be given beside `kind`).")}});
     all.append({"update_action", "PATCH", "presentation/{presentation}/slide/{slide}/action/{action}", {}, Operation::Change, "Change one of a slide's actions",
                 "Changes an action a slide has, by the action's id: give all that its kind takes, as for add_action.",

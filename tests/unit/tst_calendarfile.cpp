@@ -255,6 +255,18 @@ private slots:
         capture.mutable_events(1)->mutable_action()->set_type(103);
         capture.mutable_events(1)->add_actions()->set_type(Action::ACTION_TYPE_CAPTURE);
         QCOMPARE(eventAt(capture, 1).value("action").toMap().value("kind").toString(), QStringLiteral("capture"));
+        // And as what it does: it starts the capture, as a preset has it if it names one, or stops it
+        QCOMPARE(eventAt(capture, 1).value("action").toMap().value("stop").toBool(), false);
+        QCOMPARE(eventAt(capture, 1).value("action").toMap().value("presetId").toString(), QString());
+        Calendar starts = capture;
+        auto *preset = starts.mutable_events(1)->mutable_actions(0)->mutable_capture()->mutable_start()->mutable_preset_identification();
+        preset->mutable_parameter_uuid()->set_string("P1");
+        preset->set_parameter_name("Sunday stream");
+        QCOMPARE(eventAt(starts, 1).value("action").toMap().value("presetId").toString(), QStringLiteral("P1"));
+        QCOMPARE(eventAt(starts, 1).value("action").toMap().value("presetName").toString(), QStringLiteral("Sunday stream"));
+        Calendar stops = capture;
+        stops.mutable_events(1)->mutable_actions(0)->mutable_capture()->mutable_stop();
+        QCOMPARE(eventAt(stops, 1).value("action").toMap().value("stop").toBool(), true);
         QVERIFY(change(&capture, "E2E2E2E2-1111-2222-3333-444444444444", {{"action", QVariantMap {{"kind", "macro"}, {"macroId", "A1"}, {"macroName", "M"}}}}).isEmpty());
         QCOMPARE(capture.events(1).actions_size(), 1);
         QCOMPARE(capture.events(1).actions(0).type(), Action::ACTION_TYPE_MACRO);

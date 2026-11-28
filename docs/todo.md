@@ -96,8 +96,9 @@ the top of the [README](../README.md).
 - [ ] **Actions**: a slide and a macro can be given actions for timers, clearing, the
       stage, props, macros, looks, audio, playlists, messages and video inputs, and
       those are run; so is communication with a MIDI, RossTalk or HTTP device (see
-      [Devices](features/devices.md)). Still to come: the rest of ProPresenter's kinds
-      (capture and more, which are kept in the files and shown, and not done), an
+      [Devices](features/devices.md)), and starting and stopping a
+      [capture](features/capture.md). Still to come: the rest of ProPresenter's kinds
+      (which are kept in the files and shown, and not done), an
       action's delay, putting a slide's or a macro's actions in another order, and
       picking another playlist or message for an action that is there, as another
       macro, look, prop, stage layout or thing to clear is picked (Edit Action).
@@ -144,7 +145,13 @@ the top of the [README](../README.md).
       Still to come: ProPresenter's CCLI reporting, and its "Show House of Worship
       Integrations" switch.
 - [ ] **Calendar**: it is there (see [Calendar](features/calendar.md)). Still to come:
-      ProPresenter's Capture, and leaving out one time of a repeating event.
+      making an event that captures (one ProPresenter made is run), and leaving out one
+      time of a repeating event.
+- [ ] **Capture**: it is there (see [Capture](features/capture.md)): a screen to a file,
+      to an RTMP server, or both. Still to come: a video input's sound in a capture;
+      ProPresenter's Resi destination; ProRes, HAP and Notch files; more than two
+      channels of sound; and an encoder of an NVIDIA card's own (a computer with one uses
+      the processor's).
 - [ ] **Timeline**: it is there (see [Timeline](features/timeline.md)). Still to come:
       actions other than macros dragged onto it, and its end dragged to lengthen it.
 - [ ] **The audio bin**: it is there (see [Audio](features/audio.md)). Still to come: shuffling a

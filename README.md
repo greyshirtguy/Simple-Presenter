@@ -93,6 +93,7 @@ works here, where it differs from ProPresenter, and what is a guess.
 - <a id="masks"></a>**[Masks](docs/features/masks.md)**: a slide laid over everything else a screen shows, to give it another outline or to keep a projector off a doorway.
 - <a id="ndi"></a>**[NDI](docs/features/ndi.md)**: a screen sent over the network for a vision mixer or OBS to pick up. NDI's library is not included: the app offers to fetch it, under NDI's own licence.
 - <a id="blackmagic-decklink"></a>**[Blackmagic DeckLink](docs/features/decklink.md)**: a screen out through a card's output, in ten formats, keyed or not, and drawn by the card's own frames if it is the Clock Source. It has been tried so far on one card.
+- <a id="capture"></a>**[Capture: streaming and recording](docs/features/capture.md)**: a screen recorded as a video file, sent to a streaming service's server by RTMP, or both, with the app's sound, as ProPresenter's Capture Settings set it up; made by the graphics card's encoder where it can be.
 - <a id="the-extended-api"></a>**[The extended API, and MCP](docs/features/extended-api.md)**: the app's own addition to that API, switched on by itself: a program can make, change and delete the workspace's presentations (their slides, words, elements, groups and arrangements), playlists and themes, so that a service can be set up by a script; and the same is offered to an AI model as tools, through MCP, so that it can be asked for in words.
 - <a id="the-api"></a>**[The API](docs/features/api.md)**: ProPresenter's own network API, so that Bitfocus Companion's module, ProPresenter Remote on a phone or a tablet, and the other remotes made for ProPresenter can follow the show and work it. The page says what is there and what is not; and the app serves a page of its own that lists it and lets it be tried, as ProPresenter does.
 - <a id="devices"></a>**[Devices](docs/features/devices.md)**: MIDI notes and RossTalk Custom Controls sent from slides and macros, and ProPresenter's MIDI Map, so that a MIDI device's notes work the show.
@@ -128,7 +129,7 @@ the video kept moving as the slides change over it: see
 [Built for modest hardware](docs/how-it-is-made.md#built-for-modest-hardware).
 
 <a id="todo"></a>**What it cannot do yet** is a longer list. ProPresenter does a great deal more than this:
-there is no capture here yet, nor video in from a DeckLink card or over NDI, among much else. See
+there is no video in from a DeckLink card or over NDI yet, among much else. See
 [what is not there yet](docs/todo.md).
 
 ## What's new

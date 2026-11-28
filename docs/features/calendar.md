@@ -65,7 +65,8 @@ for it.
 - The Action menu's words, "The Whole Playlist" among them, and where Delete is.
 - An event is late by up to a minute and still run (a busy computer); after that it is
   missed.
-- ProPresenter's **Capture** is shown and not offered: this app does not record. An event
-  that has it is kept, and does nothing here.
+- ProPresenter's **Capture** is shown and not offered: an event that captures cannot be
+  made here yet. One that ProPresenter made is kept, and is run: it starts the
+  [capture](capture.md), as the preset it names has it if it names one, or stops it.
 - A date ProPresenter leaves out of a repeating event is honoured, but nothing here makes
   one; no file of ProPresenter's with one has been seen.

@@ -7,11 +7,11 @@ import QtQuick.Window
 // On the left it holds what decides what is being worked on: the workspace picker, and
 // the button into the editor and back out. Then the name of what is open. On the right,
 // the buttons that switch things on and off (Simple View, which has the slides take
-// the whole window, this bar included; the media bin; the output and stage windows,
-// which are a pair and are drawn as one; the settings screen), and the window's own
-// buttons. What works the show itself is not here but beside what it works: the
-// transition under the slides, the clears, the transport and the timers under the
-// previews.
+// the whole window, this bar included; the media bin; the look; Live, which is the
+// capture; the output and stage windows, which are a pair and are drawn as one; the
+// settings screen), and the window's own buttons. What works the show itself is not
+// here but beside what it works: the transition under the slides, the clears, the
+// transport and the timers under the previews.
 Rectangle {
     id: toolbar
 
@@ -313,6 +313,34 @@ Rectangle {
                     toolbar.win.closeLooks()
                 else if (!toolbar.win.editing)
                     toolbar.win.showLooksMenu(this)
+            }
+        }
+
+        // ProPresenter's Live button, where its toolbar has it: after the look, before the
+        // switches for the audience and stage screens, with ProPresenter's own picture of
+        // a capture (a dot in its rings). With no capture under way it says Live and
+        // opens the Capture Settings window. While one runs its picture and its caption,
+        // which is then how long the capture has run, are green, yellow or red as the
+        // capture is going (see Capture), and it is clicked for how it is going and to
+        // stop it. (How ProPresenter 22 draws its button while a capture runs has not
+        // been seen: the pictures in its help are of an older one, a green box with the
+        // time in it over the preview. The colours are from those; that they are given
+        // to the picture and the caption, as this toolbar's other buttons are lit, is a
+        // GUESS.)
+        ToolbarIcon {
+            id: live
+
+            objectName: "liveButton"
+            anchors.verticalCenter: parent.verticalCenter
+            kind: "live"
+            label: on ? Capture.clock : "Live"
+            on: Capture.state !== "inactive"
+            onInk: toolbar.win.captureColour
+            onClicked: {
+                if (on)
+                    toolbar.win.showMenu(toolbar.win.captureMenuItems(), live, 0, live.height + 4)
+                else
+                    toolbar.win.toggleCapture()
             }
         }
 

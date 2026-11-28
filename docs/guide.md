@@ -63,6 +63,16 @@ These are not ProPresenter's.
   stopped and sent anywhere from that window, so that a timeline, and a video on one,
   can be seen following timecode with nothing plugged in. Under the window's settings a
   line says how loud the signal is and how many frames a second it is going at.
+- **A stream made by the graphics card.** ProPresenter's Capture is here (the **Live**
+  button in the toolbar). Compressing video costs a good part of a processor unless the
+  graphics card does it, and some graphics drivers can do it only at a quality, not at a
+  number of bits a second, which is what a stream is set to. On such a computer a
+  stream is made by the processor, unless **Graphics Card: even if it cannot hold the
+  bitrate** is ticked in the Capture Settings window: then the graphics card makes it,
+  and what goes out is as much as the picture needs, little for words on a plain ground
+  and more than the Encoding says for a picture that is all movement. The window says
+  which is making a capture. In the same window a stream's key is shown as dots except
+  while it is typed, and a preset that is chosen can be removed.
 - **How solid the icons on the slides are** is a setting (Settings → Slides), from
   nearly gone to solid.
 - **When the slides follow the live one** is a setting there too: **Early**, where a
@@ -111,8 +121,7 @@ These are not ProPresenter's.
 
 ## What it does not do
 
-ProPresenter does a great deal that this does not. Among it: capture and
-recording; video in from a DeckLink card or over NDI; reordering slides in
+ProPresenter does a great deal that this does not. Among it: video in from a DeckLink card or over NDI; reordering slides in
 the editor; lists in text, and a text built a part at a time; importing PowerPoint; and
 much else. The
 [list of what is not there yet](https://github.com/greyshirtguy/Simple-Presenter/blob/main/docs/todo.md)

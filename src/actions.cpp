@@ -1,6 +1,7 @@
 #include "actions.h"
 
 #include "audiocue.h"
+#include "captureaction.h"
 #include "communications.h"
 #include "mediasettings.h"
 #include "messagefile.h"
@@ -268,6 +269,9 @@ QVariantMap describe(const rv::data::Action &action)
         map.insert("title", QStringLiteral("%1 the prop %2").arg(action.prop().has_clear() ? QStringLiteral("Clear") : QStringLiteral("Show"),
                                                                quoted(text(prop.parameter_name()))));
         map.insert("label", named(text(prop.parameter_name())) + (action.prop().has_clear() ? QStringLiteral(" (Clear)") : QString()));
+    } else if (captureaction::isCapture(action)) {
+        // ProPresenter's Capture: its own rules say what it is (see captureaction.h)
+        map.insert(captureaction::describe(action));
     } else if (action.has_audience_look()) {
         const Identification &look = action.audience_look().identification();
         map.insert("kind", QStringLiteral("look"));
@@ -460,6 +464,8 @@ QString build(const QVariantMap &wanted, rv::data::Action *action)
             action->mutable_prop()->mutable_clear();
         else if (!action->prop().has_trigger())
             action->mutable_prop()->mutable_trigger();
+    } else if (kind == QLatin1String("capture")) {
+        return captureaction::build(wanted, action);
     } else if (kind == QLatin1String("macro")) {
         action->set_type(Action::ACTION_TYPE_MACRO);
         Identification *macro = action->mutable_macro()->mutable_identification();

@@ -38,8 +38,8 @@ from PIL import Image
 # The pictures the app uses, by the name each has in the pack. Add a name here and run
 # this again to have another.
 NAMES = [
-    "Announcements", "Arrangements", "Clear", "ClearAnnouncements", "ClearAudio", "ClearMedia", "ClearMessages", "ClearPresentation", "ClearProps",
-    "ClearVideoInput", "Countdown", "Looks", "Macro", "Message", "Prop", "Screens", "ScreensOn", "Stage",
+    "Announcements", "Arrangements", "Capture", "Clear", "ClearAnnouncements", "ClearAudio", "ClearMedia", "ClearMessages", "ClearPresentation",
+    "ClearProps", "ClearVideoInput", "Countdown", "Looks", "Macro", "Message", "Prop", "Screens", "ScreensOn", "Stage",
     "Transport Pause", "Transport Play", "VideoInput",
 ]
 # The middle of a picture, which holds every drawing in the pack

@@ -1965,7 +1965,12 @@ Window {
                 Log.problem(said + ": " + quoted(entry.name) + " has no slides that are not disabled")
             return
         }
-        Log.note("calendar", said + (action.kind === "capture" ? ": its action is Capture, which this app has not" : ": it has no action to run"))
+        if (action.kind === "capture") {
+            Log.note("calendar", said + ": " + (action.stop === true ? "stops" : "starts") + " the capture")
+            runCaptureAction(action, "the calendar")
+            return
+        }
+        Log.note("calendar", said + ": it has no action to run")
     }
 
     Connections {
@@ -2114,7 +2119,8 @@ Window {
             { label: "Audio Playlist", glyph: "audioPlaylist", disabled: audioLists.length === 0, items: [{ header: "Audio Playlist" }].concat(audioLists) },
             { label: "Message", glyph: "message", disabled: Messages.messages.length === 0, items: [{ header: "Message" }].concat(Messages.messages.map(message => ({
                 label: message.name + (givenWords(message) ? "…" : ""), run: () => addMessageAction(target, message) }))) },
-            { label: "Communication", glyph: "other", disabled: Devices.connections.length === 0, items: communicationItems(target) }
+            { label: "Communication", glyph: "other", disabled: Devices.connections.length === 0, items: communicationItems(target) },
+            { label: "Capture", glyph: "capture", items: captureActionItems(preset => add(captureAction(false, preset)), () => add(captureAction(true, null)), null) }
         ]
     }
 
@@ -2220,6 +2226,22 @@ Window {
             { label: "Trigger", run: () => commitAction(target, make(false), "") },
             { label: "Clear", run: () => commitAction(target, make(true), "") }
         ]
+    }
+
+    // A capture action: one that stops the capture, or starts it, as one of its presets
+    // has it if one is given
+    function captureAction(stop, preset) {
+        return { kind: "capture", stop: stop, presetId: preset ? preset.id : "", presetName: preset ? preset.name : "" }
+    }
+
+    // What a capture action can be, as the rows of a menu: Start, Start as each preset
+    // has it, and Stop; with the one `action` is, if it is given, ticked
+    function captureActionItems(start, stop, action) {
+        const starts = action !== null && action.stop !== true
+        return [{ header: "Capture" }, { label: "Start", current: starts && (action.presetId ?? "") === "", run: () => start(null) }]
+            .concat(Capture.presets.map(preset => ({ label: "Start: " + preset.name, current: starts && action.presetId === preset.id,
+                                                     run: () => start(preset) })))
+            .concat([{ label: "Stop", current: action !== null && action.stop === true, run: () => stop() }])
     }
 
     function showPropActionMenu(target, prop, collection, item, x, y) {
@@ -2364,6 +2386,14 @@ Window {
                 items.push({ divider: true })
             items.push({ label: "Trigger", current: action.clear !== true, run: () => does(false) })
             items.push({ label: "Clear", current: action.clear === true, run: () => does(true) })
+        }
+        // A capture's: whether it starts or stops it, and as which preset
+        if (action.kind === "capture") {
+            if (items.length > 0)
+                items.push({ divider: true })
+            for (const row of captureActionItems(preset => commitAction(target, captureAction(false, preset), action.id),
+                                                 () => commitAction(target, captureAction(true, null), action.id), action))
+                items.push(row)
         }
         // A playlist: whether it starts again when it is playing already
         if (action.kind === "mediaPlaylist" || action.kind === "audioPlaylist")
@@ -4416,6 +4446,14 @@ Window {
     // the media, and is what the preview and the transport go by.
     property var scenes: ({})
     readonly property var output: scenes[audienceIds[0]] ?? null
+    // The key of the scene a capture has of an audience screen, while one is running:
+    // the screen's id and "/capture". It is among `scenes` and is told what to show with
+    // the rest (eachAudienceScene), but is no screen's own (see the capture's
+    // Instantiator, and Capture).
+    property string captureKey: ""
+    // What is drawing a capture's screen, while one is (for the tests, which look at what
+    // it hands the encoder)
+    property var captureDrawn: null
     // The screen the preview at the top right shows (see PreviewPanel), by id: the one
     // picked under it, kept for each workspace; with none picked, or one picked that is
     // no longer there, the first audience screen that is drawn, which is what the
@@ -4476,7 +4514,7 @@ Window {
     // screen's own, the id and "/part" and its place for the others. These give the
     // screen's id and the place back.
     function screenOfKey(key) {
-        const at = key.indexOf("/part")
+        const at = Math.max(key.indexOf("/part"), key.indexOf("/capture"))
         return at < 0 ? key : key.substring(0, at)
     }
 
@@ -4527,7 +4565,7 @@ Window {
     // Each audience scene, with the id of the screen it draws (or draws a part of) and
     // its own key
     function eachAudienceScene(act) {
-        for (const key of audienceIds) {
+        for (const key of captureKey !== "" ? audienceIds.concat([captureKey]) : audienceIds) {
             if (scenes[key])
                 act(scenes[key], screenOfKey(key), key)
         }
@@ -5387,6 +5425,95 @@ Window {
             readTimecodeRows()
     }
 
+    // ---- Capture (see Capture, and CaptureWindow)
+    //
+    // The Capture Settings window, made the first time it is wanted (as the Timecode
+    // window is: see toggleTimecode)
+    property bool captureOpen: false
+    property bool captureMade: false
+    // How a capture is going, as a colour: ProPresenter's green, yellow and red, and grey
+    // while one is starting or finishing
+    readonly property color captureColour: Capture.state === "active" ? "#27a844" : Capture.state === "caution" ? "#d9a514"
+                                           : Capture.state === "error" ? "#d0392b" : "#5c5f66"
+
+    function toggleCapture() {
+        if (!captureMade) {
+            captureLoader.setSource("CaptureWindow.qml", { owner: win, objectName: "captureWindow" })
+            captureMade = true
+        }
+        captureOpen = !captureOpen
+        Log.note("capture", captureOpen ? "the Capture Settings window opened" : "the Capture Settings window closed")
+    }
+
+    // Starts the capture as it is set, and stops it: by the window's button, the Live
+    // button's menu, an action or the API, which `from` says for the log. Starting
+    // answers with why it could not be started, or nothing.
+    function startCapture(from) {
+        const problem = Capture.start()
+        Log.note("capture", problem === "" ? "a capture was started, from " + from : "a capture was asked for from " + from + " and not started: " + problem)
+        return problem
+    }
+
+    function stopCapture(from) {
+        if (Capture.state === "inactive")
+            return
+        Log.note("capture", "the capture was stopped, from " + from)
+        Capture.stop()
+    }
+
+    // A capture action carried out (a slide's, a macro's, a timeline's, the calendar's):
+    // the capture stopped; or started, as one of its presets has it if the action names
+    // one, which is then the preset that is active. One that names a preset the workspace
+    // no longer has starts the capture as it is set. Starting one that is running
+    // already does nothing.
+    function runCaptureAction(action, from) {
+        if (action.stop === true) {
+            stopCapture(from)
+            return
+        }
+        if (Capture.busy) {
+            Log.note("capture", from + " asked for a capture, and one is running already")
+            return
+        }
+        if ((action.presetId ?? "") !== "" && Capture.activePreset !== action.presetId) {
+            const refused = Capture.choosePreset(action.presetId)
+            if (refused !== "")
+                Log.note("capture", "the preset " + quoted(action.presetName ?? "") + " is not one this workspace has (" + refused + "): started as it is set")
+        }
+        const problem = startCapture(from)
+        if (problem !== "")
+            report("The capture was not started: " + problem)
+    }
+
+    // What the Live button shows when it is clicked while a capture is under way, as
+    // ProPresenter's does: how it is going; where it is going, what share of its pictures
+    // have been let go of and how many bits a second are going out; and the ways to stop
+    // it and to its settings.
+    function captureMenuItems() {
+        const settings = Capture.settings
+        const words = { starting: "Starting", active: "Active", caution: "Caution", error: "Error", stopping: "Finishing" }
+        const rows = [{ header: "Status" }, { note: words[Capture.state] ?? "" }]
+        if (Capture.statusText !== "" && Capture.state !== "active")
+            rows.push({ note: Capture.statusText })
+        if (Capture.busy) {
+            const file = Capture.file.substring(Capture.file.lastIndexOf("/") + 1)
+            rows.push({ header: settings.destination === "rtmp" ? "RTMP" : "Disk" })
+            rows.push({ note: settings.destination === "rtmp" ? settings.address : file })
+            if (settings.destination === "rtmp" && file !== "")
+                rows.push({ note: "Copy: " + file })
+            rows.push({ note: "Drop: " + Math.round(Capture.dropShare * 100) + "% (" + Capture.dropped + ")" })
+            rows.push({ note: "Bitrate: " + (Capture.bitrate / 1000000).toFixed(1) + "Mbps" })
+        }
+        rows.push({ divider: true })
+        rows.push({ label: Capture.busy ? "Stop Capture" : "Dismiss", run: () => stopCapture("the Live button") })
+        rows.push({ label: "Capture Settings…", run: () => { if (!captureOpen) toggleCapture() } })
+        return rows
+    }
+
+    Loader {
+        id: captureLoader
+    }
+
     // The Timecode window, once it has been made (see toggleTimecode)
     Loader {
         id: timecodeLoader
@@ -5784,11 +5911,12 @@ Window {
         Devices.remember = remember
         VideoInputs.remember = remember
         Timecode.remember = remember
+        Capture.remember = remember
         Timecode.workspace = path
         Search.read(catalog.librariesDirectory)
         for (const error of [Timers.open(path, clocksHeld), Props.open(path), StageLayouts.open(path), GroupKeys.open(path),
                              Macros.open(path), Screens.open(path), Looks.open(path), Labels.open(path), ClearGroups.open(path),
-                             Messages.open(path), Masks.open(path), AudioMixer.open(path)]) {
+                             Messages.open(path), Masks.open(path), AudioMixer.open(path), Capture.open(path)]) {
             if (error !== "")
                 report(error)
         }
@@ -6470,6 +6598,123 @@ Window {
         }
     }
 
+    // A capture's own drawing of the screen that is its source, while one runs (see
+    // Capture, and CaptureScreen): of an audience screen, a scene that is told what to
+    // show as every audience scene is, under a key of its own, and has the layers and the
+    // theme the live look gives that screen; of a stage screen, a scene of its layout.
+    // It is the whole screen, at the capture's size and rate, whatever the screen is
+    // otherwise sent out through, and is not delayed. With no capture running there is
+    // none of this.
+    Instantiator {
+        model: Capture.drawing && Capture.source.kind === "audience" ? 1 : 0
+        delegate: QtObject {
+            id: captureHost
+
+            readonly property string wholeId: Capture.source.id
+            readonly property string modelData: wholeId + "/capture"
+            readonly property var look: Looks.live !== undefined ? Looks.liveOf(captureHost.wholeId) : null
+            readonly property string themeKey: look.theme === "" ? "" : look.theme + "\n" + look.themeSlide
+            onThemeKeyChanged: win.redressLater(captureHost.modelData)
+
+            property CaptureScreen screen: CaptureScreen {
+                objectName: "captureScreen"
+                Component.onCompleted: win.captureDrawn = this
+                Component.onDestruction: if (win.captureDrawn === this) win.captureDrawn = null
+                width: Capture.width
+                height: Capture.height
+                rateNumerator: Capture.rateNumerator
+                rateDenominator: Capture.rateDenominator
+                active: true
+
+                CapturePicture {
+                    pictureWidth: Capture.width
+                    pictureHeight: Capture.height
+
+                    OutputScene {
+                        id: captureScene
+
+                        anchors.fill: parent
+                        // (The first of the screens plays the media, for all of them: a
+                        // capture does only if there is no screen to)
+                        leads: win.audienceIds.length === 0
+                        slideOn: captureHost.look.slide
+                        mediaOn: captureHost.look.media
+                        announcementsOn: captureHost.look.announcements
+                        propsOn: captureHost.look.props
+                        messagesOn: captureHost.look.messages
+                        videoInputOn: captureHost.look.videoInput !== false
+                        videoInput: Show.liveVideoInput
+                        lookFade: win.lookFade
+                        onMediaEnded: (playId) => win.mediaEnded(playId)
+                        onMarkerReached: (playId, marker, layer) => win.markerReached(playId, marker, layer)
+                        markersOf: win.liveMarkersOf
+                        volumeOf: win.liveVolumeOf
+                        shader: transitionCatalogue.shaderUrl(win.transition)
+                        options: win.transitionUniforms.options
+                        tint: win.transitionUniforms.tint
+                        direction: win.transitionUniforms.direction
+                        duration: Math.round(win.transitionDuration * 1000)
+                        transitionName: win.transition.name
+                        mediaShader: transitionCatalogue.shaderUrl(win.mediaTransition)
+                        mediaOptions: win.mediaTransitionUniforms.options
+                        mediaTint: win.mediaTransitionUniforms.tint
+                        mediaDirection: win.mediaTransitionUniforms.direction
+                        mediaDuration: Math.round(win.mediaTransitionDuration * 1000)
+                        mediaTransitionName: win.mediaTransition.name
+                        props: win.shownProps
+                        propsDuration: Math.round(Props.transitionDuration * 1000)
+                        messages: win.shownMessages
+                        mask: win.maskSlide(captureHost.look.mask)
+                        pictures: win
+                        frameInterval: 1000 * Capture.rateDenominator / Capture.rateNumerator
+                        Component.onCompleted: {
+                            win.captureKey = captureHost.modelData
+                            win.sceneMade(captureHost.modelData, captureScene, true)
+                        }
+                        Component.onDestruction: {
+                            win.sceneGone(captureHost.modelData, captureScene)
+                            win.captureKey = ""
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Instantiator {
+        model: Capture.drawing && Capture.source.kind === "stage" ? 1 : 0
+        delegate: CaptureScreen {
+            objectName: "captureScreen"
+            Component.onCompleted: win.captureDrawn = this
+            Component.onDestruction: if (win.captureDrawn === this) win.captureDrawn = null
+            width: Capture.width
+            height: Capture.height
+            rateNumerator: Capture.rateNumerator
+            rateDenominator: Capture.rateDenominator
+            active: true
+
+            CapturePicture {
+                pictureWidth: Capture.width
+                pictureHeight: Capture.height
+
+                StageScene {
+                    anchors.fill: parent
+                    layout: win.stageSlideOf(Capture.source.id)
+                    currentText: win.stageCurrentText
+                    nextText: win.stageNextText
+                    pictures: win
+                }
+            }
+        }
+    }
+
+    // The workspace's screens, for a capture to have its source among
+    Binding {
+        target: Capture
+        property: "screens"
+        value: Screens.screens
+    }
+
     // The screens. Each one that is sent out through something (see Screens) has a scene
     // of its own, which draws what that screen shows: in a window, or out of sight for
     // NDI. Every audience scene is told the same things (see the Connections to Show
@@ -6928,6 +7173,11 @@ Window {
         // A slide's or a macro's action for a communication device
         function onCommunicate(action) {
             Devices.send(action)
+        }
+
+        // And one that starts or stops the capture
+        function onCaptureAsked(action) {
+            win.runCaptureAction(action, "an action")
         }
 
         // A timeline put somewhere in the video that is playing: the video goes there

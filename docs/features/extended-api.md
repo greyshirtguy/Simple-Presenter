@@ -401,6 +401,7 @@ that kind takes, beside it or in `properties`; `update_action` takes all of it a
 | `media_playlist`, `audio_playlist` | `playlist_id`, `playlist_name`, `retrigger` |
 | `video_input` | `input_index` |
 | `communication` | `device_id`, `device_name`, `command` and what it sends (see [devices](devices.md)) |
+| `capture` | `stop: true` to stop the capture; or nothing, to start it as it is set; or `preset_id`, `preset_name` to start it as a preset has it (see [capture](capture.md)) |
 
 Actions of kinds the app does not run are listed as `other`, and are left as they are.
 

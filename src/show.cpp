@@ -177,6 +177,9 @@ void Show::change(const std::function<show::Effects()> &what)
         case show::Effect::MediaSeek:
             emit mediaSought(effect.seconds);
             break;
+        case show::Effect::Capture:
+            emit captureAsked(effect.action);
+            break;
         }
     }
 }

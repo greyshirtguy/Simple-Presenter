@@ -44,9 +44,11 @@
 //
 // GUESSES, where the one file does not say:
 //   - what ProPresenter writes for an action of None: nothing at all, here (no `action`
-//     and none in `actions`); and for Capture, which this app has nothing of and does
-//     not offer: an event that has one, or anything else, is kept as it is and shown
-//     as what it is.
+//     and none in `actions`); and for Capture, which cannot be made here yet: an event
+//     that has one is kept as it is, shown as what it is, and run (it is taken to be
+//     an ordinary Capture action among `actions`, which says whether it starts the
+//     capture, as which preset, or stops it: see captureaction.h). An event that has
+//     anything else is kept as it is and shown as what it is.
 //   - that a repeating event comes due at the same time of day on the clock wherever
 //     summer time begins or ends between two of its days (7 pm stays 7 pm), as a
 //     calendar does; and on the chosen days only, so that the first day itself counts
@@ -78,7 +80,8 @@ QVariantMap describe(const rv::data::Calendar &calendar);
 // Sunday 1 to Saturday 7, in order), ends (seconds; 0 for none), excluded (seconds),
 // action }, where `action` is { kind: "none", "playlist", "macro", "capture" or
 // "other", name (the playlist's or the macro's, as the file names it), playlistId,
-// itemId, macroId, macroName, collectionId, collectionName }
+// itemId, macroId, macroName, collectionId, collectionName }, and for "capture" also
+// stop, presetId and presetName, as a Capture action has them
 QVariantMap describeEvent(const rv::data::Calendar::Event &event);
 
 // The changes, each returning an error message, empty on success. An event is found by

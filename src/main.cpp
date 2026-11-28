@@ -20,7 +20,10 @@
 //   out through a window of its own (qml/Output.qml, qml/Stage.qml), a display, the
 //   network as an NDI source (src/ndi.h), or an output of a Blackmagic DeckLink card
 //   (src/decklink.h). Every screen has a scene of its own, drawn by itself; a video is
-//   played once for all of them. A picture of a screen, which the operator's preview is
+//   played once for all of them. One of the screens can be captured as well, to a video
+//   file or to a streaming service's server (ProPresenter's Capture: src/capture.h has
+//   the whole of it; the screen is drawn once more for it by src/capturescreen.h, and
+//   compressed and sent, with the app's sound, by src/captureencoder.h). A picture of a screen, which the operator's preview is
 //   and a shape filled with a Screen Preview has, is the screen drawn again, small, from
 //   the same things it is told (qml/ScreenPicture.qml). Media is drawn as its Media
 //   Inspector (qml/MediaInspector.qml) sets it, fitted, turned, cropped and with its
@@ -166,6 +169,7 @@
 // goes back exactly as it came.
 
 #include "benchmark.h"
+#include "captureencoder.h"
 #include "catalog.h"
 #include "decodingchoice.h"
 #include "decodingguard.h"
@@ -285,6 +289,11 @@ int main(int argc, char *argv[])
     // each tool passed on to the app that is running (see src/mcpstdio.h)
     if (mcpstdio::asked(argc, argv))
         return mcpstdio::run(argc, argv, QStringLiteral(APP_VERSION));
+    // And so is what tries a graphics card's video encoder out before the app uses it
+    // for a capture: no window and no log, only whether the encoder works, said by how
+    // it ends (see captureencoder::probe for why that is not done in the app itself)
+    if (captureencoder::isProbe(argc, argv))
+        return captureencoder::runProbe(argc, argv);
     chooseWindowSystem(argc, argv);
     // The log is opened before anything else is tried, so that whatever goes wrong in
     // starting up, down to there being no way to put a window on the screen, is in it.

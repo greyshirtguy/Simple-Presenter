@@ -25,8 +25,9 @@ import SimplePresenterApp
 // time is said and left as it was.
 //
 // GUESSES at ProPresenter, where its pictures do not say: the words of the Action menu
-// (None, Playlists, Macros, and Capture, which is shown and not offered, this app having
-// nothing of it), the whole playlist being one of its choices, and where Delete is;
+// (None, Playlists, Macros, and Capture, which is shown and not offered: an event that
+// captures is run here, and cannot be made here yet), the whole playlist being one of its
+// choices, and where Delete is;
 // "ends on", ticked, starting a year after the event's start, as the file looked at had
 // it; and "ends on" being for an event that repeats.
 Window {

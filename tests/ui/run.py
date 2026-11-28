@@ -60,7 +60,9 @@ PROTO = os.path.join(REPO, "third_party", "ProPresenter7-Proto", "autogen-proto"
 
 # What the app and its libraries say that is of no interest to a test
 NOISE = re.compile(r"VDPAU|vulkan|dbus|libva|vendor_id|^\s*$|Input #|Metadata|Duration|Stream #|handler_name|encoder|major_brand"
-                   r"|minor_version|compatible_brands|creation_time|timecode|Side data|displaymatrix|cpb:")
+                   r"|minor_version|compatible_brands|creation_time|timecode|Side data|displaymatrix|cpb:"
+                   # (And what FFmpeg says, in the app, of a server that a capture cannot reach)
+                   r"|^\[(tcp|rtmp|flv|tls) @ ")
 # What a test says when a check fails, or what QML says when a script is wrong
 FAILED = re.compile(r"FAILED|EXCEPTION|SCRIPT DID NOT LOAD")
 QML_ERROR = re.compile(r"TypeError|ReferenceError|qrc:.*: |Internal error|is not a type|Binding loop|Unable to assign")
@@ -3354,6 +3356,209 @@ def prepare_red_picture(workspace, test_dir):
         out.write(tiny_png((255, 0, 0), 320, 180))
 
 
+# ---- Capture: what is captured, the server it is sent to, and the files it leaves
+#
+# The servers a capture is streamed to are FFmpeg's own, listening on a port of this computer: the first takes three
+# seconds of the stream and goes away, and two seconds later the second is there, to be found by the app trying again
+# (see tests/ui/t/capture.qml). They are started here and wait for the app; after_capture sees them off.
+CAPTURE_SERVERS = {}
+CAPTURE_KEY = "sekret-key-123"
+
+
+def prepare_capture(workspace, test_dir):
+    """The capture's test. In the test's own folder (never under the workspace's Media, which in a copy of a fixture is a
+    link to a real one): a picture whose quarters are red, green, blue and white, to see that what is captured is the
+    right way up and round; a video, twelve seconds, black but for a white flash a tenth of a second long at each whole
+    second, with a beep for the same tenth, to measure how far apart picture and sound are in a capture; a folder for
+    each capture's file; the port the servers listen on; and the workspace's file and the presentation the test gives
+    actions as they were, for after_capture to compare with."""
+    folder = os.path.join(test_dir, "media")
+    os.makedirs(folder)
+    made = os.path.join(test_dir, "captures")
+    for name in ("disk", "sync", "slow", "stream", "api", "action", "stage", "quit"):
+        os.makedirs(os.path.join(made, name))
+    for path in (folder, made):
+        if not os.path.realpath(path).startswith(os.path.realpath(test_dir) + os.sep):
+            raise RuntimeError("a test's files were about to be written outside the test's folder: %s" % os.path.realpath(path))
+    quiet = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    subprocess.run(quiet + ["-f", "lavfi", "-i", "color=c=red:s=320x180,drawbox=x=160:y=0:w=160:h=90:color=0x00ff00:t=fill,"
+                            "drawbox=x=0:y=90:w=160:h=90:color=0x0000ff:t=fill,drawbox=x=160:y=90:w=160:h=90:color=white:t=fill",
+                            "-frames:v", "1", os.path.join(folder, "Quarters.png")], check=True)
+    subprocess.run(quiet + ["-f", "lavfi", "-i", "color=c=black:s=320x180:r=30:d=12,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill:enable='lt(mod(t,1),0.1)'",
+                            "-f", "lavfi", "-i", "aevalsrc='0.8*sin(2*PI*1000*t)*lt(mod(t,1),0.1)':s=48000:d=12",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "15", "-c:a", "aac", "-b:a", "128k", os.path.join(folder, "Flash.mp4")], check=True)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    with open(os.path.join(made, "port.txt"), "w") as out:
+        out.write(str(port))
+    url = "rtmp://127.0.0.1:%d/live/%s" % (port, CAPTURE_KEY)
+    first = os.path.join(made, "stream", "a.flv")
+    second = os.path.join(made, "stream", "b.flv")
+    listen = "ffmpeg -hide_banner -loglevel error -y -listen 1 %s -i '%s' -c copy '%s'"
+    # (The workspace this is run on has no file of how it is set up until the app first writes one)
+    setup = os.path.join(workspace, "Configuration", "Workspace")
+    if os.path.exists(setup):
+        shutil.copy(setup, os.path.join(test_dir, "capture-workspace-before"))
+    shutil.copy(os.path.join(workspace, "Libraries", "Demo", "Build My Life.pro"), os.path.join(test_dir, "capture-pro-before"))
+    # Not until everything else is in place, so that nothing above can leave them listening
+    with open(os.path.join(made, "servers.log"), "w") as log:
+        # (Gone by itself after five minutes, whatever becomes of the test)
+        CAPTURE_SERVERS[test_dir] = subprocess.Popen(["timeout", "300", "sh", "-c", (listen % ("-t 3", url, first)) + "; sleep 2; " + (listen % ("", url, second))],
+                                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+
+
+def after_capture(workspace, test_dir):
+    """What the captures left, looked at with FFmpeg and not by the app: each file a whole one of the size, rate and
+    codecs it was set to, with sound; the four colours each in its quarter, in the file and in what the server was sent;
+    how far apart a flash and its beep are in a capture of the video that has them together; fewer pictures from the
+    encoder that was held up; both servers sent the stream, and the copy saved through the gap between them; the file
+    of a capture that was running when the app was closed, whole. And the workspace's file: the capture's settings and
+    the preset in ProPresenter's own, and everything else in it as it was; and the presentation, with its two Capture
+    actions as ProPresenter writes them."""
+    lines = []
+
+    def check(what, ok, detail=""):
+        lines.append(("  ok      " if ok else "  FAILED  ") + what + ("   [%s]" % detail if detail != "" else ""))
+
+    made = os.path.join(test_dir, "captures")
+    servers = CAPTURE_SERVERS.pop(test_dir, None)
+    if servers is not None:
+        try:
+            servers.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(servers.pid, signal.SIGTERM)
+
+    def only(folder, ending=".mp4"):
+        found = sorted(glob.glob(os.path.join(glob.escape(os.path.join(made, folder)), "*" + ending)))
+        return found[0] if len(found) == 1 else None
+
+    def probe(path):
+        """What a file holds: its video and its sound, and how long it is."""
+        done = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-show_entries",
+                               "stream=codec_type,codec_name,width,height,r_frame_rate,nb_read_packets,sample_rate,channels:format=duration",
+                               "-of", "json", path], capture_output=True, text=True)
+        if done.returncode != 0:
+            return None
+        told = json.loads(done.stdout)
+        video = next((stream for stream in told.get("streams", []) if stream.get("codec_type") == "video"), {})
+        sound = next((stream for stream in told.get("streams", []) if stream.get("codec_type") == "audio"), {})
+        return {"video": video, "sound": sound, "seconds": float(told.get("format", {}).get("duration", 0) or 0),
+                "pictures": int(video.get("nb_read_packets", 0) or 0)}
+
+    def quarters(path, at):
+        """The colours in the middle of each quarter of the picture `at` seconds into a file."""
+        done = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1", "-vf", "scale=64:36", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                               "-"], capture_output=True)
+        if len(done.stdout) != 64 * 36 * 3:
+            return None
+        return [tuple(done.stdout[(y * 64 + x) * 3:(y * 64 + x) * 3 + 3]) for x, y in ((16, 9), (48, 9), (16, 27), (48, 27))]
+
+    def four(colours):
+        wanted = ((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255))
+        return colours is not None and all(abs(got[k] - want[k]) <= 16 for got, want in zip(colours, wanted) for k in range(3))
+
+    def as_set(what, path, width, height, rate, least, most):
+        told = probe(path) if path else None
+        ok = (told is not None and told["video"].get("codec_name") == "h264" and told["video"].get("width") == width and told["video"].get("height") == height
+              and told["video"].get("r_frame_rate") == rate and told["sound"].get("codec_name") == "aac" and told["sound"].get("sample_rate") == "48000"
+              and told["sound"].get("channels") == 2 and least <= told["seconds"] <= most)
+        check(what, ok, "none, or more than one" if path is None else json.dumps(told))
+        return told
+
+    # A file
+    disk = only("disk")
+    told = as_set("the file is a whole MP4 of H.264 at the size and rate set, with AAC sound", disk, 1280, 720, "30/1", 2.5, 6)
+    if told:
+        check("with a picture for every frame", abs(told["pictures"] - told["seconds"] * 30) <= 6, "%d in %.2f s" % (told["pictures"], told["seconds"]))
+        colours = quarters(disk, 1.5)
+        check("and in it the four colours, each in its quarter", four(colours), str(colours))
+
+    # Picture and sound together
+    sync = only("sync")
+    if as_set("the capture of the video that flashes and beeps", sync, 1280, 720, "60/1", 6, 10):
+        times = [float(line) for line in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0",
+                                                         sync], capture_output=True, text=True).stdout.split() if line.strip(",")]
+        greys = subprocess.run(["ffmpeg", "-v", "error", "-i", sync, "-vf", "scale=8:8,format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-"],
+                               capture_output=True).stdout
+        bright = [sum(greys[k * 64:(k + 1) * 64]) / 64 for k in range(len(greys) // 64)]
+        flashes = [times[k] for k in range(1, min(len(bright), len(times))) if bright[k] > 128 and bright[k - 1] < 64]
+        sound = subprocess.run(["ffmpeg", "-v", "error", "-i", sync, "-vn", "-ac", "1", "-ar", "48000", "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-"],
+                               capture_output=True).stdout
+        samples = struct.unpack("<%dh" % (len(sound) // 2), sound[:len(sound) // 2 * 2])
+        beeps = []
+        quiet_since = 0
+        for at in range(0, len(samples) - 48, 48):
+            loud = max(abs(sample) for sample in samples[at:at + 48])
+            if loud > 3000:
+                if at - quiet_since >= 9600 and at > 0:
+                    beeps.append(at / 48000.0)
+                quiet_since = at + 48
+        apart = sorted(min((beep - flash for beep in beeps), key=abs) for flash in flashes) if beeps else []
+        middle = apart[len(apart) // 2] if apart else None
+        lines.append("  measure  a beep after its flash, in a capture: %s (each: %s)"
+                     % ("none found" if middle is None else "%+.0f ms" % (middle * 1000), " ".join("%+.0f" % (value * 1000) for value in apart)))
+        check("has its flashes and its beeps, each beep within a fifteenth of a second of its flash", len(flashes) >= 4 and len(beeps) >= 4
+              and middle is not None and abs(middle) <= 0.067, "%d flashes, %d beeps" % (len(flashes), len(beeps)))
+
+    # An encoder that was held up
+    slow = only("slow")
+    told = probe(slow) if slow else None
+    check("the file of the encoder that was held up is whole, with the pictures it kept up with and no more",
+          told is not None and 0 < told["pictures"] < told["seconds"] * 30 * 0.6, json.dumps(told))
+
+    # The stream
+    first = probe(os.path.join(made, "stream", "a.flv"))
+    second = probe(os.path.join(made, "stream", "b.flv"))
+    check("the server was sent H.264 and AAC: three seconds of it, as it asked", first is not None and first["video"].get("codec_name") == "h264"
+          and first["video"].get("width") == 1280 and first["sound"].get("codec_name") == "aac" and 60 <= first["pictures"] <= 110, json.dumps(first))
+    colours = quarters(os.path.join(made, "stream", "a.flv"), 1.0)
+    check("with the four colours each in its quarter", four(colours), str(colours))
+    check("and the server that came after it was sent the stream too", second is not None and second["video"].get("codec_name") == "h264"
+          and second["pictures"] > 30, json.dumps(second))
+    as_set("the copy that was saved went on through the gap between them", only("stream"), 1280, 720, "30/1", 12, 30)
+
+    # Made by the processor, by an action, of the stage, and left running
+    as_set("the file made by the processor's own encoder is as it was set through the API", only("api"), 640, 360, "25/1", 1.5, 6)
+    as_set("the capture a slide's action started and another's stopped left its file", only("action"), 640, 360, "25/1", 1.0, 6)
+    as_set("and the capture of the stage screen its own", only("stage"), 640, 360, "25/1", 1.0, 6)
+    told = as_set("a capture that was running when the app was closed is a whole file", only("quit"), 640, 360, "25/1", 1.5, 8)
+    if told:
+        check("with its pictures", told["pictures"] > 30, str(told["pictures"]))
+
+    # The workspace's file
+    def decoded(path, message="rv.data.ProPresenterWorkspace", proto="proworkspace.proto"):
+        with open(path, "rb") as data:
+            return protoc("decode", message, proto, data.read()).decode()
+
+    def without_capture(text):
+        return re.sub(r"^record_settings \{\n.*?^\}\n", "", text, flags=re.S | re.M)
+
+    was_set_up = os.path.join(test_dir, "capture-workspace-before")
+    before = decoded(was_set_up) if os.path.exists(was_set_up) else ""
+    after = decoded(os.path.join(workspace, "Configuration", "Workspace"))
+    found = re.search(r"^record_settings \{\n.*?^\}\n", after, re.S | re.M)
+    settings = found.group(0) if found else ""
+    stream = settings[:settings.index("\n  presets {")] if "\n  presets {" in settings else settings
+    check("the workspace's file has the capture as it was last set, in ProPresenter's own words", "codec: CODEC_H264_SOFTWARE" in stream
+          and "video_width: 640" in stream and "video_height: 360" in stream and "frameRate: FRAME_RATE_25" in stream and "disk {" in stream
+          and "rtmp {" not in stream and "captures/quit" in stream and "container: CONTAINER_MP4" in stream, stream[:700].replace("\n", " "))
+    check("and the preset that was saved, a stream with its address and key", 'name: "Stream small"' in settings and settings.count("presets {") == 1
+          and 'key: "%s"' % CAPTURE_KEY in settings and "video_width: 1280" in settings, str(settings.count("presets {")))
+    check("and everything else in the file is as it was (or, in a workspace that had no such file, there is nothing else)",
+          without_capture(after) == without_capture(before),
+          "%d and %d characters" % (len(without_capture(before)), len(without_capture(after))))
+
+    # The presentation
+    was = decoded(os.path.join(test_dir, "capture-pro-before"), "rv.data.Presentation", "presentation.proto")
+    now = decoded(os.path.join(workspace, "Libraries", "Demo", "Build My Life.pro"), "rv.data.Presentation", "presentation.proto")
+    check("the presentation has its two Capture actions as ProPresenter writes them: one that starts, one that stops",
+          was.count("ACTION_TYPE_CAPTURE") == 0 and now.count("type: ACTION_TYPE_CAPTURE") == 2
+          and len(re.findall(r"capture \{\n\s*start \{", now)) == 1 and len(re.findall(r"capture \{\n\s*stop \{", now)) == 1,
+          "%d actions" % now.count("type: ACTION_TYPE_CAPTURE"))
+    return lines
+
+
 # ---- Fonts: a family from two foundries
 #
 # Made up for the test from two of Lato's files (the system's, which the Ubuntu desktop
@@ -4202,6 +4407,7 @@ TESTS = {
     "fonts": test("Demo", prepare=prepare_test_fonts),
     # (With the two Blackmagic outputs the app pretends for tests: there is no card here.)
     "decklink": test("Demo", env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_red_picture),
+    "capture": test("Demo", timeout=300, prepare=prepare_capture, after=after_capture),
     "combined": test("Demo", env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_combined),
     "pptx": test("Demo", prepare=prepare_pptx),
     "textfills": test("Demo", prepare=prepare_textfills, after=after_textfills),

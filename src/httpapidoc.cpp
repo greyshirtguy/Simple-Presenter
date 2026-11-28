@@ -243,7 +243,19 @@ const QHash<QString, QString> &summaries()
         get(QStringLiteral("transport/{layer}/auto_advance"), QStringLiteral("Whether a slide's Go To Next Timer is waiting on a layer."));
 
         // ---- Capture, and video inputs
-        get(QStringLiteral("capture/status"), QStringLiteral("Whether the app is capturing, which it never is: it has no capture."));
+        get(QStringLiteral("capture/status"),
+            QStringLiteral("How the capture is going: `active`, `inactive`, `caution` (pictures are being dropped) or `error`, with how long it has run "
+                           "and what is to be said about it."));
+        get(QStringLiteral("capture/settings"),
+            QStringLiteral("How a capture is set: its source screen, where the app's channels go among its two, and its destination, `disk` or `rtmp`. "
+                           "A stream's key is in it; its size and its bits a second are not."));
+        say("PUT", QStringLiteral("capture/settings"),
+            QStringLiteral("Sets a capture up: any of `source` (a screen's UUID or name), `audio_routing`, and `disk` or `rtmp` with what is to "
+                           "change in it. Not while a capture is running."));
+        get(QStringLiteral("capture/encodings/{type}"),
+            QStringLiteral("The codecs that can be chosen for a destination, by the names the settings have them by (`h_264`): those the app "
+                           "makes for `disk` and for `rtmp`, and nothing for `resi`, which the app has not."));
+        get(QStringLiteral("capture/{operation}"), QStringLiteral("Starts the capture as it is set, or stops it."));
         get(QStringLiteral("video_inputs"), QStringLiteral("The video inputs."));
         get(QStringLiteral("video_inputs/{id}/trigger"), QStringLiteral("Puts a video input on the video input layer."));
         return made;
@@ -265,7 +277,7 @@ const QList<Heading> &headings()
     static const QList<Heading> all {
         {"Announcement", "The announcements layer, which has a presentation of its own."},
         {"Audio", "The audio bin: its playlists, and playing what is in them."},
-        {"Capture", "Capture, which the app has not: it says so, for a client that asks."},
+        {"Capture", "Capturing a screen to a file or to a streaming server: how it is set, starting and stopping it, and how it is going."},
         {"Clear", "Clearing a layer, and the clear groups."},
         {"Global Groups", "The groups a slide can be put in."},
         {"Library", "The libraries and their presentations."},
@@ -353,6 +365,12 @@ QVariantMap pathPart(const QString &pattern, const QString &name)
     } else if (name == QLatin1String("cue_index")) {
         about = QStringLiteral("The slide's index in the item, from 0.");
         schema = {{QStringLiteral("type"), QStringLiteral("integer")}, {QStringLiteral("minimum"), 0}};
+    } else if (name == QLatin1String("operation") && pattern.startsWith(QLatin1String("capture/"))) {
+        about = QStringLiteral("What to do with the capture.");
+        schema.insert(QStringLiteral("enum"), QStringList {QStringLiteral("start"), QStringLiteral("stop")});
+    } else if (name == QLatin1String("type")) {
+        about = QStringLiteral("The kind of destination.");
+        schema.insert(QStringLiteral("enum"), QStringList {QStringLiteral("disk"), QStringLiteral("rtmp"), QStringLiteral("resi")});
     } else if (name == QLatin1String("operation")) {
         const bool timeline = pattern.contains(QLatin1String("/timeline/"));
         about = timeline ? QStringLiteral("What to do with the timeline.") : QStringLiteral("What to do with the timer.");

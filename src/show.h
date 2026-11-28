@@ -426,6 +426,8 @@ signals:
     void buildStepped(int step);
     // A communication device is to be told what `action` says (see Devices)
     void communicate(const QVariantMap &action);
+    // The capture is to be started or stopped, as `action` says (see Capture)
+    void captureAsked(const QVariantMap &action);
     void mediaShown(const QVariantMap &media);
     void mediaCleared();
     // The same for the announcements layer: the slide the announcements are at is to

@@ -276,6 +276,12 @@ public:
     // 0, and one that goes nowhere on the device is measured all the same, as its meter
     // on a sound desk would be). For the meters (audiometer.h).
     void takePeaks(float *peaks, int count);
+    // The app's channels handed on as well, as they go on to the device's matrix (after
+    // their Mute and Solo, with their tones): to a feed of as many channels as the app
+    // has, which another mixer takes from at its own pace. For the capture
+    // (capture.h), whose sound is the app's channels sent where its own routing says.
+    // None for no more of that. Only this mixer sends to the feed it is given.
+    void setTap(const std::shared_ptr<Feed> &tap);
 
     // From the device's thread
     //
@@ -291,6 +297,7 @@ private:
     std::mutex m_lock;
     Config m_config;
     std::vector<std::shared_ptr<Feed>> m_feeds;
+    std::shared_ptr<Feed> m_tap;
     std::atomic<int> m_version {0};
     std::atomic<int> m_feedCount {0};
     // The most frames the device has asked for at once, and how many times it has asked
@@ -303,6 +310,8 @@ private:
     Config m_active;
     std::vector<bool> m_heard;
     std::vector<std::shared_ptr<Feed>> m_mixing;
+    std::shared_ptr<Feed> m_tapping;
+    std::vector<float> m_tapped;
     std::vector<float> m_buses;
     std::vector<float> m_scratch;
     double m_tonePhase = 0;

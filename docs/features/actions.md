@@ -39,6 +39,8 @@ A [playback marker](playback-markers.md) has actions of these kinds too, which r
 playback reaches it.
 - **Communication**: send a MIDI note, a RossTalk Custom Control or an HTTP request to
   one of the workspace's [devices](devices.md).
+- **Capture**: start the [capture](capture.md), as it is set or as one of its presets has
+  it, or stop it.
 
 Each action a slide has is a small icon in the top left corner of its thumbnail, after
 the icons for its hotkey and its media. A right click on a slide offers **Add Action**,
@@ -105,8 +107,8 @@ an action leaves the words on its tab as they were. A sound effect at the head o
 audio playlist plays over the music, as any sound effect does. The pictures for the two
 playlists are this app's own: ProPresenter's pack of its pictures has none.
 
-ProPresenter has many more kinds of action than these (capture, and others for the
-features this app does not have). A slide or a macro that has one keeps it: it is shown as a
+ProPresenter has more kinds of action than these (for the features this app does not
+have). A slide or a macro that has one keeps it: it is shown as a
 fainter icon, said for what it is, written back untouched and not done. An action for
 a timer, a prop, a macro, a layout, a look or a clear group that is not in the
 workspace does nothing, and the [log](log.md) says so; so does one that plays a sound

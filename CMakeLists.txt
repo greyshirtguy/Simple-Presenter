@@ -73,6 +73,14 @@ qt_add_executable(SimplePresenter
     src/iconprovider.h
     src/audiocue.cpp
     src/audiocue.h
+    src/captureaction.cpp
+    src/captureaction.h
+    src/captureencoder.cpp
+    src/captureencoder.h
+    src/capturefile.cpp
+    src/capturefile.h
+    src/capturesettings.cpp
+    src/capturesettings.h
     src/audiomix.cpp
     src/audiomix.h
     src/audiorouting.cpp
@@ -167,6 +175,8 @@ qt_add_qml_module(SimplePresenter
     NO_IMPORT_SCAN
     QML_FILES
         qml/AppButton.qml
+        qml/CapturePicture.qml
+        qml/CaptureWindow.qml
         qml/AppCheck.qml
         qml/AppComboBox.qml
         qml/ActionDialog.qml
@@ -318,6 +328,10 @@ qt_add_qml_module(SimplePresenter
         src/audiometer.cpp
         src/audiomixer.h
         src/audiomixer.cpp
+        src/capture.h
+        src/capture.cpp
+        src/capturescreen.h
+        src/capturescreen.cpp
         src/mediachannels.h
         src/mediachannels.cpp
         src/decodingchoice.h
@@ -582,6 +596,7 @@ qt_add_resources(SimplePresenter "icons"
     FILES
         icons/Announcements.png
         icons/Arrangements.png
+        icons/Capture.png
         icons/Clear.png
         icons/ClearAnnouncements.png
         icons/ClearAudio.png
@@ -614,6 +629,7 @@ qt_add_shaders(SimplePresenter "shaders"
     FILES
         shaders/amoeba.frag
         shaders/behindfill.frag
+        shaders/capture.frag
         shaders/colorBurn.frag
         shaders/colorPush.frag
         shaders/cube.frag

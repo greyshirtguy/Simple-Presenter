@@ -5,7 +5,8 @@
 // nothing heard until a feed has its fill (what a player hands over at once and the
 // device takes at once, the device's first read, which fills Qt's own buffer, not
 // counted), and a short sound heard all the same once it has ended; a feed that leaves faded out and let go of; and a device whose clock runs
-// fast kept up with, with no gap, for long enough to have run a ring dry without.
+// fast kept up with, with no gap, for long enough to have run a ring dry without. And the
+// app's channels handed on to a second mixer as they are mixed, as a capture takes them.
 
 #include "audiomix.h"
 
@@ -89,6 +90,56 @@ private slots:
         mixer.takePeaks(peaks, 2);
         QVERIFY(qAbs(peaks[0] - 0.5f) < 0.02f);
         QVERIFY(qAbs(peaks[1] - 0.25f) < 0.02f);
+    }
+
+    // The app's channels handed on as well as sent to the device (setTap), for a capture:
+    // a second mixer takes them from the feed they are handed to, at its own pace, and
+    // sends them where its own routing says
+    void theAppsChannelsAreHandedOn()
+    {
+        // Three channels of the app's, the second muted, to a device of two; and a sound
+        // of three channels, steady, a channel to each (0.8, 0.4, 0.2)
+        Mixer mixer;
+        Config muted = config(3, 2, {{0}, {1}, {}});
+        muted.muted = {false, true, false};
+        mixer.setConfig(muted);
+        auto tap = std::make_shared<Feed>();
+        tap->setGain(1);
+        // What takes them: three channels again, the first to its left, the third to its
+        // right, and the second (which is muted, and so silent) to both
+        Mixer second;
+        second.setConfig(config(3, 2, {{0}, {0, 1}, {1}}));
+        second.add(tap);
+        mixer.setTap(tap);
+        auto feed = std::make_shared<Feed>();
+        feed->setGain(1);
+        mixer.add(feed);
+        const std::vector<float> stretch = steady(480, 3, 0.8f);
+
+        // The player hands over a hundredth of a second at a time and the device takes
+        // as much, and the second mixer twice as much half as often, for a second
+        std::vector<float> last;
+        for (int turn = 0; turn < 100; ++turn) {
+            feed->push(stretch.data(), 480, 3, 48000);
+            const std::vector<float> heard = mixed(mixer, 480, 2);
+            if (turn == 90) {
+                // (What the device itself is sent is as it ever was)
+                QVERIFY(qAbs(middle(heard, 2, 0) - 0.8f) < 0.01f);
+                QVERIFY(qAbs(middle(heard, 2, 1)) < 0.01f);
+            }
+            if (turn % 2 == 1)
+                last = mixed(second, 960, 2);
+        }
+        QVERIFY2(qAbs(middle(last, 2, 0) - 0.8f) < 0.01f, qPrintable(QString::number(middle(last, 2, 0))));
+        QVERIFY2(qAbs(middle(last, 2, 1) - 0.2f) < 0.01f, qPrintable(QString::number(middle(last, 2, 1))));
+
+        // No longer handed on: what the second mixer has left runs out, and it is silent
+        mixer.setTap(nullptr);
+        for (int turn = 0; turn < 50; ++turn) {
+            mixed(mixer, 480, 2);
+            last = mixed(second, 480, 2);
+        }
+        QVERIFY2(qAbs(middle(last, 2, 0)) < 0.001f, qPrintable(QString::number(middle(last, 2, 0))));
     }
 
     void routed()

@@ -3,11 +3,12 @@ import QtQuick.Shapes
 
 // A toolbar button drawn as a small icon with a caption under it. `kind` picks the icon.
 //
-// Three are ProPresenter's own pictures (see ProIcon), for the three things in this
+// Four are ProPresenter's own pictures (see ProIcon), for the four things in this
 // toolbar that are in ProPresenter's: "looks" is its glasses and moustache, orange
 // while `on`; "screens" is its screen on a stand, which is green while `on` (the
 // audience screens are being sent out); "stage" is its speaker at a lectern, green
-// while `on` likewise.
+// while `on` likewise; "live" is its dot in its rings, the picture of a capture, which
+// while `on` (a capture is running) is drawn in `onInk`, and its caption with it.
 //
 // The rest are this app's, for what ProPresenter's pack has no picture of: "bin" is a
 // window with its bottom pane filled when `on`; "settings" is a set of sliders; "edit"
@@ -40,12 +41,16 @@ Item {
     readonly property color accent: "#ff8a1f"
     // The green of ProPresenter's own picture of the screens switched on
     readonly property color lit: "#5ab53b"
+    // For "live": what its picture and its caption are drawn in while `on`, which says
+    // how the capture is going. One of a few fixed colours (green, yellow, red), each
+    // being a picture made and kept: see ProIcon.
+    property color onInk: lit
     // ProPresenter's picture for this kind of button, if it has one, and what it is
     // drawn in. (The screens switched on are a picture with its own colours.)
-    readonly property string picture: kind === "looks" ? "Looks" : kind === "stage" ? "Stage"
+    readonly property string picture: kind === "looks" ? "Looks" : kind === "stage" ? "Stage" : kind === "live" ? "Capture"
                                     : kind === "screens" ? (on ? "ScreensOn" : "Screens") : ""
     readonly property color pictureInk: kind === "looks" ? (on ? accent : ink) : kind === "stage" ? (on ? lit : ink)
-                                      : on ? "transparent" : ink
+                                      : kind === "live" ? (on ? onInk : ink) : on ? "transparent" : ink
     // The widest a caption gets before it is cut short with an ellipsis
     property real captionWidth: 120
 
@@ -326,12 +331,14 @@ Item {
     Text {
         id: caption
 
+        // (Named for the scripted tests, which read what a button says as it is drawn)
+        objectName: "caption"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
         width: Math.min(implicitWidth, button.captionWidth)
         elide: Text.ElideRight
-        color: "#c9cbd0"
+        color: button.kind === "live" && button.on ? button.onInk : "#c9cbd0"
         font.pixelSize: 10
         text: button.label
     }

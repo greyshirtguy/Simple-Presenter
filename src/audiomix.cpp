@@ -235,6 +235,13 @@ void Mixer::add(const std::shared_ptr<Feed> &feed)
     m_version.fetch_add(1, std::memory_order_relaxed);
 }
 
+void Mixer::setTap(const std::shared_ptr<Feed> &tap)
+{
+    std::lock_guard lock(m_lock);
+    m_tap = tap;
+    m_version.fetch_add(1, std::memory_order_relaxed);
+}
+
 int Mixer::feeds()
 {
     return m_feedCount.load(std::memory_order_relaxed);
@@ -265,6 +272,7 @@ void Mixer::refresh()
     m_seenVersion = version;
     m_active = m_config;
     m_mixing = m_feeds;
+    m_tapping = m_tap;
     const QList<bool> heard = audiorouting::heard(QList<bool>(m_active.muted.begin(), m_active.muted.end()),
                                                   QList<bool>(m_active.soloed.begin(), m_active.soloed.end()));
     m_heard.assign(heard.begin(), heard.end());
@@ -506,6 +514,17 @@ void Mixer::mixPart(float *out, int frames)
         for (int frame = 0; frame < frames; ++frame)
             most = std::max(most, std::abs(samples[frame]));
         raise(m_peaks[size_t(bus)], most);
+    }
+
+    // Handed on as they are, side by side, to whatever else is taking them (setTap)
+    if (m_tapping) {
+        m_tapped.resize(size_t(buses) * frames);
+        for (int bus = 0; bus < buses; ++bus) {
+            const float *samples = &m_buses[size_t(bus) * kPart];
+            for (int frame = 0; frame < frames; ++frame)
+                m_tapped[size_t(frame) * buses + bus] = samples[frame];
+        }
+        m_tapping->push(m_tapped.data(), frames, buses, rate);
     }
 
     // To the device's channels, by its matrix
