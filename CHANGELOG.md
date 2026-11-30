@@ -6,6 +6,28 @@ What each version brought, the newest first. Each version's number leads to its 
 which has the package and the notes written for it at the time. The note at the top of
 the [README](README.md) holds for every one of them: an experiment, not a product for use.
 
+## [0.144](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.144) · 2026-11-30
+
+- The two outputs of a combined screen that go out through a Blackmagic card, the two
+  halves of an LED wall say, are held in step
+  ([Blackmagic DeckLink](docs/features/decklink.md), "The outputs of one screen").
+- A video is at the same frame in both halves in every pass of drawing. The half whose
+  scene plays the video had each frame an instant before the other, and with a test
+  video was a frame ahead of it in one pass of a thousand, and in one of seventy with a
+  card as the Clock Source.
+- The two are always drawn by the frames of one of themselves, whatever the Clock
+  Source is; are handed to the card in the middle of the stretch between two of its
+  frames; are held until the next frame has begun if drawing ran so long that one
+  would begin meanwhile; and one is never drawn without the other. While the Clock
+  Source is Automatic, any other screen going out through a card at their rate is
+  drawn by the same frames.
+- When the outputs' own frames begin is the card's: together, by Blackmagic's account,
+  when the card is locked to a reference signal, and each by itself when it is not.
+  The settings say beside each output how far apart the card says their frames begin
+  and whether it says it is locked, and the log says it once.
+- None of it has been tried on a card, only on the two outputs the app pretends for its
+  tests; what is guessed is listed on the page.
+
 ## [0.143](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.143) · 2026-11-29
 
 - Capture, as ProPresenter has it: one of the screens recorded as a video file, sent to
