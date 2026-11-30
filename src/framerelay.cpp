@@ -7,12 +7,13 @@ void FrameRelay::setSource(QObject *source)
     auto *sink = qobject_cast<QVideoSink *>(source);
     if (sink == m_source)
         return;
-    if (m_source)
-        disconnect(m_source, nullptr, this, nullptr);
+    if (m_frames)
+        disconnect(m_frames, nullptr, this, nullptr);
     m_source = sink;
+    m_frames = sink ? FrameSource::of(sink) : nullptr;
     m_sinceLast.invalidate();
-    if (m_source)
-        connect(m_source, &QVideoSink::videoFrameChanged, this, &FrameRelay::relay);
+    if (m_frames)
+        connect(m_frames, &FrameSource::frame, this, &FrameRelay::relay);
     else if (m_target)
         m_target->setVideoFrame(QVideoFrame());
     passOnWhatIsThere();
@@ -44,6 +45,21 @@ void FrameRelay::relay(const QVideoFrame &frame)
     m_sinceLast.start();
     m_target->setVideoFrame(frame);
     emit relayed();
+}
+
+FrameSource *FrameSource::of(QVideoSink *sink)
+{
+    if (auto *frames = sink->findChild<FrameSource *>(QString(), Qt::FindDirectChildrenOnly))
+        return frames;
+    return new FrameSource(sink);
+}
+
+FrameSource::FrameSource(QVideoSink *sink)
+    : QObject(sink)
+{
+    // (From the player's thread, a call queued to this one, which is the app's; from this
+    // thread, said at once. The relays, all on this thread, are told as it is said.)
+    connect(sink, &QVideoSink::videoFrameChanged, this, &FrameSource::frame);
 }
 
 void MediaFeeds::offer(int playId, QObject *sink)

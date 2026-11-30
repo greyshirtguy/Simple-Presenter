@@ -1,5 +1,7 @@
 #include "decklinkformats.h"
 
+#include <algorithm>
+
 namespace decklinkformats {
 
 namespace {
@@ -115,9 +117,88 @@ Waiting onCard(Waiting screen, const CardClock &card, qint64 lead, qint64 now)
     return screen;
 }
 
-qint64 leadFor(qint64 longestPass, qint64 period)
+qint64 passLength(QList<qint64> lately)
 {
-    return qBound<qint64>(4'000'000, longestPass + 8'000'000, qMax<qint64>(4'000'000, period * 3 / 4));
+    if (lately.isEmpty())
+        return 0;
+    std::sort(lately.begin(), lately.end());
+    return lately[(lately.size() - 1) * 7 / 8];
+}
+
+qint64 leadFor(qint64 pass, qint64 period)
+{
+    Q_UNUSED(period);
+    return qMax<qint64>(0, pass) + 8'000'000;
+}
+
+qint64 leadTogether(qint64 pass, qint64 period, qint64 apart)
+{
+    // The stretch they may be handed over in ends kBeforeFrame before the frame begins
+    const qint64 stretch = qMax<qint64>(0, period - kBeforeFrame - kAfterFrame - apart);
+    return qMax<qint64>(0, pass) + qMin<qint64>(kBeforeFrame + stretch / 2, 12'000'000);
+}
+
+qint64 heldFor(const CardClock &first, qint64 apart, qint64 now)
+{
+    if (first.period <= 0 || apart < 0)
+        return 0;
+    const qint64 opens = apart + kAfterFrame;
+    const qint64 closes = first.period - kBeforeFrame;
+    // (No stretch to speak of: held for nothing)
+    if (closes - opens < 1'000'000)
+        return 0;
+    // How far into a frame of the one they are kept to it is now
+    const qint64 into = (((now - (first.at - first.inFrame)) % first.period) + first.period) % first.period;
+    if (into < opens)
+        return opens - into;
+    if (into >= closes)
+        return first.period - into + opens;
+    return 0;
+}
+
+Together together(const QList<CardClock> &outputs, int current)
+{
+    for (const CardClock &output : outputs) {
+        if (output.period <= 0)
+            return {};
+    }
+    // How long after the frames of output `i` begin the last of the others' does
+    const auto lastAfter = [&outputs](int i) {
+        const qint64 period = outputs[i].period;
+        const qint64 begins = outputs[i].at - outputs[i].inFrame;
+        qint64 last = 0;
+        for (const CardClock &other : outputs)
+            last = qMax(last, (((other.at - other.inFrame - begins) % period) + period) % period);
+        return last;
+    };
+    Together best;
+    for (int i = 0; i < outputs.size(); ++i) {
+        const qint64 apart = lastAfter(i);
+        if (best.first < 0 || apart < best.apart)
+            best = {i, apart};
+    }
+    // (The one they are kept to now stays, if its frames begin within a millisecond of
+    // the best one's, before or after: they are as far apart either way.)
+    if (current >= 0 && current < outputs.size() && current != best.first) {
+        const qint64 period = outputs[current].period;
+        const qint64 after = (((outputs[current].at - outputs[current].inFrame - (outputs[best.first].at - outputs[best.first].inFrame)) % period)
+                              + period) % period;
+        if (qMin(after, period - after) <= 1'000'000)
+            best.first = current;
+    }
+    return best;
+}
+
+void readyTogether(QList<Waiting> &waiting, const QList<int> &groups)
+{
+    for (qsizetype i = 0; i < waiting.size() && i < groups.size(); ++i) {
+        if (groups[i] < 0 || waiting[i].ready)
+            continue;
+        for (qsizetype j = 0; j < waiting.size() && j < groups.size(); ++j) {
+            if (groups[j] == groups[i])
+                waiting[j].ready = false;
+        }
+    }
 }
 
 }

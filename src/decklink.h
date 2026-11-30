@@ -63,9 +63,24 @@ class Passes;
 // computer were seen to change one after another; so no card is handed its frame before
 // the others have theirs, and the graphics chip draws the next while the first is read
 // back. That they then go out on the same frame of the cards is a GUESS: it depends on
-// the outputs' frames being lined up, which is not known. (Blackmagic's SDK can line
-// them up exactly, in "playback groups", but only for frames scheduled ahead, which
-// would cost a few frames of delay and a wake of the clock at every frame: not done.)
+// the outputs' frames being lined up, which is not known, and on when in them the
+// frames are handed over (for the outputs of one screen that is seen to: below).
+// (Blackmagic's SDK can line outputs up exactly, in "playback groups", but only for
+// frames scheduled ahead, which would cost a few frames of delay and a wake of the
+// clock at every frame, and on a DeckLink Duo 2, by its staff, only with a reference
+// signal connected: not done.)
+//
+// The outputs of one screen. Two outputs that are the parts of a combined screen
+// (`group`) are the two halves of one picture, and are held closer than "together": they
+// are always drawn by the frames of one of themselves, whatever the Clock Source is, so
+// that their frames are handed over well away from where the outputs' frames begin, and
+// one of them is never drawn without the other (decklinkformats.h, "The outputs of one
+// screen", has the rules and what they cannot do: outputs whose own frames do not begin
+// together, as a card's may not with no reference signal, are that far apart whatever
+// the app does). How far apart their frames begin, by the card's own clocks, and whether
+// the card has a reference signal, are in the log, and in the settings beside each
+// output (`apart`, `reference`). NOT tried on a real card: the pretend ones for the
+// tests begin their frames three milliseconds apart.
 //
 // Blackmagic's library. libDeckLinkAPI.so comes with Desktop Video, which a computer
 // with a card has installed; it is not in the app's package. It is looked for the first
@@ -167,6 +182,17 @@ class DeckLinkScreen : public QObject, public QQmlParserStatus
     // going out and this is going out at its rate), by name; "" while it is drawn by the
     // app's clock
     Q_PROPERTY(QString clock READ clock NOTIFY clockChanged)
+    // Whether that is as one of the outputs of one screen (`group`), which are kept to
+    // the frames of one of themselves; how far apart those outputs' frames begin, by
+    // their cards' clocks, in milliseconds (-1 while it is not known, or for a screen of
+    // one output); and whether this output's card says it is locked to a reference
+    // signal: 1 that it is, 0 that it is not, -1 if it cannot say
+    Q_PROPERTY(bool clockShared READ clockShared NOTIFY clockChanged)
+    Q_PROPERTY(double apart READ apart NOTIFY clockChanged)
+    Q_PROPERTY(int reference READ reference NOTIFY clockChanged)
+    // The screen it is one of the outputs of, where that screen has several (a combined
+    // screen's id); "" for a screen of one output
+    Q_PROPERTY(QString group READ group WRITE setGroup NOTIFY groupChanged)
     // Whether it is to be sent at all
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     // What is drawn: the screen's scene, which is made to fill it
@@ -196,6 +222,11 @@ public:
     int width() const { return m_size.width(); }
     double frameInterval() const;
     QString clock() const { return m_clock; }
+    bool clockShared() const { return m_clockShared; }
+    double apart() const { return m_apart < 0 ? -1 : double(m_apart) / 1e6; }
+    int reference() const { return m_reference; }
+    QString group() const { return m_group; }
+    void setGroup(const QString &group);
     int height() const { return m_size.height(); }
     bool active() const { return m_active; }
     void setActive(bool active);
@@ -214,6 +245,19 @@ public:
     // card's own frames it came in, and how far into it, in milliseconds (for the tests:
     // the pretend card's only)
     QList<QPointF> handedAt() const;
+    // For each frame handed to the card since this was last asked (none are kept until
+    // it is first asked): the pass that drew it, and the colours a quarter and three
+    // quarters of the way across the middle of it, as the card was given it. (For the
+    // tests: the outputs of one screen are to be handed the same moment of whatever
+    // moves on it, in the same pass, and those are the points either side of where two
+    // outputs side by side meet.)
+    struct Handed
+    {
+        int pass = 0;
+        QRgb quarter = 0;
+        QRgb threeQuarters = 0;
+    };
+    QList<Handed> trail();
 
     void classBegin() override {}
     void componentComplete() override;
@@ -225,6 +269,7 @@ signals:
     void statusChanged();
     void framesSentChanged();
     void clockChanged();
+    void groupChanged();
 
 private:
     // Brings what there is into line with what is wanted: started, stopped, or started
@@ -243,12 +288,13 @@ private:
     void schedule();
     // What a pass asks of it: whether it is waiting to be drawn (something has changed),
     // and when it may be, and whether its card has a frame free; then drawn, read back
-    // into a free frame of its card (which, or -1), and handed to the card
+    // into a free frame of its card (which, or -1), and handed to the card (no sooner
+    // than `notBefore` on the passes' clock, if that is given: see Passes::pass)
     bool waiting() const;
     decklinkformats::Waiting beat() const;
     bool render();
     int readBack();
-    void handOver(int slot, int pass, qint64 took);
+    void handOver(int slot, int pass, qint64 took, qint64 notBefore);
     void fail(const QString &why);
     // A frame the card has shown, and so can be drawn into again (on this object's thread),
     // in the sending started `run`th
@@ -256,9 +302,9 @@ private:
     // The card's frames: read on the card's thread soon (once at a time), and the reading
     // taken here; and which output's frames it is drawn by (Passes says)
     void readClockSoon();
-    void clockRead(int run, const decklinkformats::CardClock &clock);
+    void clockRead(int run, const decklinkformats::CardClock &clock, int reference);
     void takeClock(const decklinkformats::CardClock &clock);
-    void setClock(const QString &name);
+    void setClock(const QString &name, bool shared, qint64 apart);
 
     bool m_complete = false;
     bool m_settling = false;
@@ -311,8 +357,17 @@ private:
     decklinkformats::CardClock m_cardClock;
     bool m_clockAsked = false;
     QString m_clock;
+    bool m_clockShared = false;
+    // How far apart the frames of its screen's outputs begin, in nanoseconds; -1 for
+    // not known, or none to be apart from
+    qint64 m_apart = -1;
+    int m_reference = -1;
+    QString m_group;
     // The pass each of the card's frames was last drawn in
     QList<int> m_slotPass;
+    // What trail() gives, kept from when it is first asked
+    bool m_trailing = false;
+    QList<Handed> m_trail;
     // How many passes drew it, and how long they took, for the log when it stops
     int m_drawings = 0;
     qint64 m_drawingTotal = 0;

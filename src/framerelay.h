@@ -17,6 +17,12 @@
 // It says `relayed` each time it passes a frame on. Whatever else in the same window
 // follows the video can change then, and be drawn in the redraw the frame is about to
 // cause, at no cost of its own: the transport does.
+//
+// Every relay fed from one sink is handed each of its frames in the same turn of the
+// app's thread (FrameSource, below): so two screens' scenes fed the same video never
+// have a different frame of it between two things the app's thread does, and the two
+// outputs of a combined screen, which are drawn together by that thread (DeckLinkScreen),
+// are never drawn a frame of the video apart.
 class FrameRelay : public QObject
 {
     Q_OBJECT
@@ -45,9 +51,34 @@ private:
     void passOnWhatIsThere();
 
     QPointer<QVideoSink> m_source;
+    QPointer<class FrameSource> m_frames;
     QPointer<QVideoSink> m_target;
     int m_interval = 100;
     QElapsedTimer m_sinceLast;
+};
+
+// What the relays fed from one sink share: one for each sink that has any, made with its
+// first and a child of the sink.
+//
+// A player hands each frame to its sink on a thread of its own, and a relay listening to
+// the sink itself was told of it by a call of its own to the app's thread: one call for
+// each relay, put in the thread's queue one after the other. The app's thread could take
+// the first, find nothing more waiting yet, and turn to something else (drawing the
+// screens that go out through a card, which it does itself) with one relay's screen on
+// the new frame and the next still on the one before. Here the sink's frame is taken
+// once, by one call to the app's thread, and said to all the relays there and then.
+class FrameSource : public QObject
+{
+    Q_OBJECT
+
+public:
+    static FrameSource *of(QVideoSink *sink);
+
+signals:
+    void frame(const QVideoFrame &frame);
+
+private:
+    explicit FrameSource(QVideoSink *sink);
 };
 
 // Where the screens that do not play a video themselves find its frames.

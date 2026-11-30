@@ -3638,6 +3638,35 @@ def prepare_combined(workspace, test_dir):
             out.write(protoc("encode", "rv.data.Presentation", "presentation.proto", text.encode()))
 
 
+def prepare_combinedsync(workspace, test_dir):
+    """For the test that the two outputs of a combined screen are handed the same moment of what moves on it: a video
+    every frame of which is one flat grey, a different one from the frame before (sixty frames a second for forty
+    seconds, 320 by 180, made with ffmpeg; the grey goes up by 37 of 220 at each frame and round again, so that no two
+    frames next to each other are near each other), a dark and a light picture to dissolve and cut between, and a
+    presentation of the test's own, "Bars", whose three slides are each a bar of one colour right across the slide
+    (red, green, blue), which on a screen twice as wide is either side of where its two outputs meet. All in the test's
+    own folder, and nothing under the copy's Media."""
+    folder = os.path.join(test_dir, "media")
+    os.makedirs(folder)
+    video = os.path.join(folder, "Steps.mp4")
+    pictures = {"Dark.png": tiny_png((40, 40, 40), 320, 180), "Light.png": tiny_png((220, 220, 220), 320, 180)}
+    library = os.path.join(workspace, "Libraries", "Demo")
+    bars = os.path.join(library, "Bars.pro")
+    for target in [video, bars] + [os.path.join(folder, name) for name in pictures]:
+        if not os.path.realpath(target).startswith(os.path.realpath(test_dir) + os.sep):
+            raise RuntimeError("the combined screen's timing test would write outside its own folder: " + os.path.realpath(target))
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "nullsrc=s=320x180:r=60:d=40,geq=lum='16+mod(N*37,220)':cb=128:cr=128",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "60", "-bf", "0", "-y", video], check=True)
+    for name, data in pictures.items():
+        with open(os.path.join(folder, name), "wb") as out:
+            out.write(data)
+    # (BLOCK_CUE's block is 660 by 340: made the slide's whole width here)
+    text = blocks_presentation("Bars", [(1, 0, 0), (0, 1, 0), (0, 0, 1)], 0, 370).replace("width: 660", "width: 1920")
+    with open(bars, "wb") as out:
+        out.write(protoc("encode", "rv.data.Presentation", "presentation.proto", text.encode()))
+
+
 # A slide's cue of words (a text box over the whole slide, in Helvetica at 72, white), with
 # a media action before its slide if `media` names a file (a picture put behind the
 # slides), and notes if `notes` has any: for the Export to PowerPoint test.
@@ -4409,6 +4438,7 @@ TESTS = {
     "decklink": test("Demo", env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_red_picture),
     "capture": test("Demo", timeout=300, prepare=prepare_capture, after=after_capture),
     "combined": test("Demo", env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_combined),
+    "combinedsync": test("Demo", timeout=300, env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_combinedsync),
     "pptx": test("Demo", prepare=prepare_pptx),
     "textfills": test("Demo", prepare=prepare_textfills, after=after_textfills),
     "paced": test("Demo", timeout=180),

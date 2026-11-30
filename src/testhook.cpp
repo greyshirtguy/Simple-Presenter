@@ -504,6 +504,23 @@ public:
         auto *sender = qobject_cast<DeckLinkScreen *>(screen);
         return sender ? sender->shownPass() : -1;
     }
+    // For each frame a Blackmagic screen has handed its card since this was last asked (none are kept before it is
+    // first asked): [the pass that drew it; the red, green and blue a quarter of the way across the middle of it;
+    // and the same three quarters of the way across]. Two outputs of one screen, side by side, have the same either
+    // side of where they meet in the same pass, whatever moves on the screen.
+    Q_INVOKABLE QVariantList deckLinkTrail(QObject *screen)
+    {
+        auto *sender = qobject_cast<DeckLinkScreen *>(screen);
+        QVariantList trail;
+        if (sender) {
+            const QList<DeckLinkScreen::Handed> handed = sender->trail();
+            for (const DeckLinkScreen::Handed &frame : handed) {
+                trail << QVariant(QVariantList {frame.pass, qRed(frame.quarter), qGreen(frame.quarter), qBlue(frame.quarter),
+                                                qRed(frame.threeQuarters), qGreen(frame.threeQuarters), qBlue(frame.threeQuarters)});
+            }
+        }
+        return trail;
+    }
     // How much of that picture is see-through (no opacity at all), and how much is red, from 0 to 1 each
     Q_INVOKABLE QVariantList deckLinkShares(QObject *screen)
     {

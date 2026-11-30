@@ -75,11 +75,15 @@ there (a card output and its format, NDI's name and size, a video delay); the se
 goes nowhere until it is given somewhere. Back to Single, the screen is its first output
 again and the second's settings go.
 
-- **Out of a card.** Every screen going out through a card is drawn in the same passes,
-  on one clock, and the card is handed them together (see
-  [Blackmagic DeckLink](decklink.md)): so are the two halves of a combined screen sent to
-  two outputs of a card, such as a DeckLink Duo 2's. Whether the card then sends them
-  out on the same frame is the card's to say: the app hands them over together.
+- **Out of a card.** The two halves of a combined screen sent to two outputs of a card,
+  such as a DeckLink Duo 2's, are drawn in the same passes, show the same moment of
+  whatever moves (a transition, a video), and are handed to the card between the same
+  two of its frames, so that one half is not sent out a frame after the other (see
+  [Blackmagic DeckLink](decklink.md), "The outputs of one screen"). When the outputs'
+  own frames begin is the card's: together, by Blackmagic's account, when the card is
+  locked to a reference signal, and each by itself when it is not. The settings say
+  beside each output how far apart the card says they begin, and so does the log. Not
+  yet tried on a card.
 - **On displays, in windows, over NDI.** Each output is drawn by itself, as two screens
   are, from the same things: two displays refresh each in its own time, so while
   something moves across the middle the halves can be a frame apart.

@@ -54,6 +54,32 @@
 // begins, as read from the card (CardClock), and never twice in one of its frames. A
 // screen of another rate keeps the app's beat. (A window on a display is drawn by the
 // display's own refreshes, whatever this is set to: see FrameClock.)
+//
+// The outputs of one screen. A screen of several outputs drawn as one (a combined screen:
+// see Screens) is one picture in parts, and where the parts meet on a wall, a part that
+// is a frame behind the other shows as a tear in whatever moves. A frame handed to an
+// output goes out as that output's next frame begins (Blackmagic's staff, on its forum:
+// "at the next clock interval"), so two outputs handed their parts at the same moment
+// send them out together only if no frame of either begins between that moment and the
+// handing over being done. By the app's own clock that moment drifts through the card's
+// frames, and for as long as it is near where they begin, one part may go out a frame
+// after the other. So the outputs of one screen that go out through a card are always
+// kept to a card's frames, whatever the Clock Source is: to those of one of themselves
+// (together()), drawn so as to be handed over in the middle of the stretch in which no
+// frame of any of them begins (leadTogether()), held if they are ready outside it
+// (heldFor()), and drawn in the same passes or in none (readyTogether()). (And while the
+// Clock Source is Automatic, any other screen going out through a card at their rate is
+// drawn with them, by the same frames: see Passes::keptOf in decklink.cpp.)
+//
+// What that cannot do is move the outputs' own frames. The outputs of a card that is
+// locked to a reference signal (genlock) begin their frames together; with none, each
+// output is timed by itself (Blackmagic's guide asks for a common reference before
+// outputs can be started in step, and says nothing of a DeckLink Duo 2's being in step
+// without one: what a real one does has not been seen here). Outputs whose frames begin
+// apart send what they are handed that far apart at best, and that is what together()
+// finds, and the log and the settings say. (Blackmagic's SDK has a surer way, playback
+// groups, which start outputs on the same frame: for frames scheduled ahead only, and
+// on a Duo 2 only with a reference signal. Not done: see decklink.h.)
 namespace decklinkformats {
 
 struct Format
@@ -131,11 +157,76 @@ constexpr qint64 kLate = 3'000'000;
 // kLate, is still now), and marked as kept to them
 Waiting onCard(Waiting screen, const CardClock &card, qint64 lead, qint64 now);
 
-// How long before a card's frame begins its pass is to be: the longest a pass has taken
-// lately, and 8 ms for handing the frame over, which with a 1080 frame is 8 MB on its
-// way to the card (a GUESS at what a card needs: the SDK's guide does not say how long
-// before its frame a frame handed over synchronously must come); no less than 4 ms, and
-// no more than three quarters of a frame
-qint64 leadFor(qint64 longestPass, qint64 period);
+// How long a pass is taken to take, for beginning it in time: of how long the last
+// passes took, the longest but for the few that took longest of all (one in eight). Not
+// the very longest: a pass held up once (the app's thread busy with something else) is
+// not what the next thirty are to be timed by, which would put them all at another point
+// of the card's frames for half a second, and back again.
+qint64 passLength(QList<qint64> lately);
+
+// How long before a card's frame begins its pass is to begin: as long as a pass takes
+// (passLength), and 8 ms for handing the frame over, which with a 1080 frame is 8 MB on
+// its way to the card (a GUESS at what a card needs: the SDK's guide does not say how
+// long before its frame a frame handed over synchronously must come). It may come to
+// more than a frame, for passes that take long: the moments are a frame apart whatever
+// it is, and the frames then go out a frame of the card's later.
+// (It was held to three quarters of a frame at first. With two 1080 outputs at sixty
+// frames a second a pass can take ten milliseconds and more, which is read back from
+// the graphics chip twice; held to 12.5 ms the frames were then handed over as the
+// card's next frame began.)
+qint64 leadFor(qint64 pass, qint64 period);
+
+// Where in the card's frames the outputs of one screen may be handed theirs. Two outputs
+// handed their parts of a picture as a frame of theirs begins may send them out a frame
+// apart: one takes its part for the frame beginning, and the other has it for the next.
+// So nothing is handed to them from kBeforeFrame before a frame of the one they are kept
+// to begins, until kAfterFrame after the last of the others' has begun (`apart` after
+// the first's: see together()). kBeforeFrame is a GUESS at the most a card may need to
+// take a frame in, with something over for one output taking a little longer than the
+// other (the SDK's guide does not say; what a real card needs has not been measured);
+// kAfterFrame is for the readings of the card's frames being a little out.
+constexpr qint64 kBeforeFrame = 6'000'000;
+constexpr qint64 kAfterFrame = 1'000'000;
+
+// The same for the outputs of one screen (see together()): as long as a pass takes, and
+// as long again as puts the handing over in the middle of the stretch in which they may
+// be handed their frames, as far from either end of it as can be (at sixty frames a
+// second, with outputs in step, a frame is 16.7 ms, the stretch 9.7, and that is 10.8 ms
+// before the frame begins); but no more than 12 ms before, which at slower rates is far
+// enough from the end and keeps what is drawn from going out later than it need.
+qint64 leadTogether(qint64 pass, qint64 period, qint64 apart);
+
+// How long the frames of one screen's outputs, ready to be handed over at `now`, are
+// held first: nothing, in the stretch in which they may be handed over; and until that
+// stretch next begins, if a pass has taken longer than it was taken to take and they are
+// ready as the outputs' frames begin (kBeforeFrame, kAfterFrame). They then go out a
+// frame later, all of them, and not one part a frame after the other. `first` is the
+// frames of the output they are kept to, and `apart` how long after its frames the last
+// of the others' begins. Nothing if there is no such stretch (outputs most of a frame
+// apart every way), or the card's frames are not known.
+qint64 heldFor(const CardClock &first, qint64 apart, qint64 now);
+
+// Which of the outputs of one screen the others are kept to, and how far apart their
+// frames begin: of the outputs' frames as read from their cards (all of one rate), the
+// one after whose frame's beginning the others' follow soonest, and how long after it
+// the last of them begins (`apart`). Handed over before that one's frame begins, and
+// after the last of the others' has, the parts go out `apart` from each other, which is
+// the least they can: 0 for outputs in step. `current` is the one they are kept to now
+// (-1 for none), which they stay with while its frames begin within a millisecond of
+// that one's: two readings of outputs in step differ by a hair either way, and the
+// passes are not to hop from one to the other. `first` is -1 if any has not been read.
+struct Together
+{
+    int first = -1;
+    qint64 apart = 0;
+};
+Together together(const QList<CardClock> &outputs, int current = -1);
+
+// The outputs of one screen are drawn in the same passes or in none: `groups` says for
+// each of `waiting` which screen it is an output of (-1 for a screen of one output),
+// and where one of a screen's outputs has no frame free to be drawn into, none of that
+// screen's outputs is ready. (One drawn and the other not is a part of the picture a
+// frame ahead of the other; both are drawn when the frame has come back.)
+void readyTogether(QList<Waiting> &waiting, const QList<int> &groups);
 
 }

@@ -27,8 +27,10 @@ Item {
     property int duration: 0
     property string transitionName: ""
     // Whether this plays a video itself, or is fed the frames of the scene that does
-    // (see MediaContent)
+    // (see MediaContent); and whether one it plays is shown by its frames as the app's
+    // thread takes them, for a scene drawn together with others (MediaContent.together)
     property bool leads: true
+    property bool together: false
     // The operator window, for Screen Previews (see Slide)
     property var pictures: null
     // What is under it, for its fills that are a blur or an invert of what is behind them
@@ -100,6 +102,7 @@ Item {
         duration: announcements.duration
         delegate: MediaContent {
             leads: announcements.leads
+            together: announcements.together
             onMarkerReached: (playId, marker) => announcements.markerReached(playId, marker)
             markersOf: announcements.markersOf
             volumeOf: announcements.volumeOf

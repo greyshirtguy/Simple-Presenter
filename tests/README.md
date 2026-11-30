@@ -28,7 +28,7 @@ So far there are seventy-five:
 | `tst_thememath` | Which text box of a slide goes into which text box of a theme (`src/thememath.h`): by name, by size, in order |
 | `tst_searchindex` | Finding presentations by their names and words (`src/searchindex.h`): capitals, punctuation and accents, the order of what is found, the line that is shown; and a list on the screen narrowed to the names that have what was typed, a playlist's headings with it |
 | `tst_ndisetup` | Reading NDI's installer (`src/ndisetup.h`): finding the licence it shows and the archive it carries, and not being fooled by something that is not it |
-| `tst_decklinkformats` | What a screen sent out through a Blackmagic DeckLink card is sent as (`src/decklinkformats.h`): the formats offered, in the menu's order, each with its size, its rate and the code Blackmagic's SDK gives it; pictures made straight from premultiplied, rounded, never past white, and a pixel with nothing on it left alone; and the beat the screens are drawn on together: when a pass is due, which screens it takes, when each is next, and, played through a second of a transition, three outputs of one format drawn in every pass together, one that fell out of step back with them at the next, and outputs of two rates each drawn no oftener than its own frames come; and screens kept to a card's own frames: due a lead before each, a moment just gone still now, never twice in one of them, one whose card has no frame free not waited for, a card whose frames are longer than its format says kept to through a second of a transition, and the lead itself |
+| `tst_decklinkformats` | What a screen sent out through a Blackmagic DeckLink card is sent as (`src/decklinkformats.h`): the formats offered, in the menu's order, each with its size, its rate and the code Blackmagic's SDK gives it; pictures made straight from premultiplied, rounded, never past white, and a pixel with nothing on it left alone; and the beat the screens are drawn on together: when a pass is due, which screens it takes, when each is next, and, played through a second of a transition, three outputs of one format drawn in every pass together, one that fell out of step back with them at the next, and outputs of two rates each drawn no oftener than its own frames come; and screens kept to a card's own frames: due a lead before each, a moment just gone still now, never twice in one of them, one whose card has no frame free not waited for, a card whose frames are longer than its format says kept to through a second of a transition, and the lead itself; and the outputs of one screen: which of them the others are kept to (the one whose frames begin first, and not changed for a hair), how far apart their frames begin, the lead that hands them over mid-stretch, frames ready as a frame begins held until just after, how long a pass is taken to take (not by the one held up), and ready together or not at all |
 | `tst_httpapi` | The rules of the HTTP API (`src/httpapi.h`): requests read as they come, whole or in pieces, with their query and body, the path kept as it came as well as with its escapes undone, a client that waits to be told before it sends its body told once, and what is not HTTP refused; responses, JSON with CR LF CR LF after it, and chunks written as ProPresenter writes them; paths matched to ProPresenter's routes, words before parts; what `status/updates` takes, every stream Companion's module asks for among it; an id found by UUID, name or index in ProPresenter's order |
 | `tst_httpapidoc` | The API's pages of documentation (`src/httpapidoc.h`): every route with a line of its own or said to answer nothing, and no line for a route there is not; what the page lists held to what the window's answerer has a case for, whose source it reads; the description's paths, the parts of each said once, its headings, what a route takes in its query and its body, and what it answers with; the description as the page loads it, a line of JavaScript; the page's files, each one the app carries; and which paths are of the page's folder |
 | `tst_proremote` | ProPresenter Remote's side of the API (`src/proremote.h`): the key made of a password and the AES-256 CTR sealing and opening, against published vectors; a WebSocket's opening and frames, whole, masked, in pieces, too large or wrong; and the Remote's requests read and its answers written as ProPresenter's are |
@@ -475,6 +475,21 @@ wide as high; a slide of 1920x1080 is centred on it, as ProPresenter has it (a b
 a slide's left edge in the left output's right half, one at its right edge in the right
 output's left half, and both in the preview); the second output in a window shows the
 right half; and Single again takes the second output's settings away.
+
+`combinedsync` makes the first audience screen Combined, the one whose scene plays the
+videos, each of its outputs one of the pretended card outputs at 1080p59.94, whose
+frames begin three milliseconds apart. By Automatic they are drawn by the frames of the
+one whose frames begin first, which the settings say beside each, with how far apart
+their frames begin, and the log says once. What each output is handed is kept pass by
+pass, and the left output's colour near its right edge held against the right's near
+its left: through twenty seconds of a video every frame of which is another grey they
+are never apart, each pass hands both their frames between the same two frames of both
+(three milliseconds apart in them, never the rest of a frame, and never within a
+millisecond of where either's begin), and the same with the two outputs the other way
+round; nor are they apart through dissolves and cuts between a dark picture and a light
+one, or between slides that are a bar of colour across the whole slide. (Before the
+video's frames were handed to every scene in one turn of the app's thread, this failed
+in one pass of a thousand.)
 
 `statistics` ticks Show Performance Statistics On Screen: the audience screen shows its
 lines, lit at its top left, and the operator's preview does not; given a video delay

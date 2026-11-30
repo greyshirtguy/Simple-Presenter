@@ -248,9 +248,142 @@ private slots:
         const qint64 ms = 1'000'000;
         QCOMPARE(leadFor(2 * ms, 33'366'666), 10 * ms);
         QCOMPARE(leadFor(0, 33'366'666), 8 * ms);
-        // no more than three quarters of a frame
-        QCOMPARE(leadFor(30 * ms, 33'366'666), qint64(33'366'666) * 3 / 4);
-        QCOMPARE(leadFor(10 * ms, 16'683'333), qint64(16'683'333) * 3 / 4);
+        // as long as the pass takes, more than a frame if need be: at sixty frames a
+        // second a pass of ten milliseconds is begun 18 ms before the frame its frames
+        // are for, so that they are handed over 8 ms before it, and not as it begins
+        QCOMPARE(leadFor(10 * ms, 16'683'333), 18 * ms);
+        QCOMPARE(leadFor(30 * ms, 33'366'666), 38 * ms);
+    }
+
+    void theOutputsOfOneScreenAreHandedOverMidStretch()
+    {
+        const qint64 ms = 1'000'000;
+        const qint64 frame = 16'683'333;
+        // Outputs in step at sixty frames a second: they may be handed their frames from
+        // 1 ms after a frame begins until 6 ms before the next, and a pass is begun so as
+        // to hand them over in the middle of that
+        QCOMPARE(leadTogether(5 * ms, frame, 0), 5 * ms + 6 * ms + (frame - 7 * ms) / 2);
+        // Outputs 3 ms apart: the stretch is 3 ms shorter, and its middle 1.5 ms nearer
+        QCOMPARE(leadTogether(5 * ms, frame, 3 * ms), 5 * ms + 6 * ms + (frame - 10 * ms) / 2);
+        // At a slower rate no more than 12 ms before the frame
+        QCOMPARE(leadTogether(5 * ms, 33'366'666, 0), 17 * ms);
+        // and never nearer to it than the stretch's end
+        QCOMPARE(leadTogether(0, frame, frame), 6 * ms);
+    }
+
+    void framesReadyAsAFrameBeginsAreHeld()
+    {
+        const qint64 ms = 1'000'000;
+        const qint64 frame = 16'683'333;
+        // The frames of the output they are kept to begin at 1000 ms and every frame after
+        const CardClock first {1002 * ms, 2 * ms, frame};
+        // In the stretch: handed over at once
+        QCOMPARE(heldFor(first, 0, 1000 * ms + 5 * ms), qint64(0));
+        QCOMPARE(heldFor(first, 0, 1000 * ms + 1 * ms), qint64(0));
+        QCOMPARE(heldFor(first, 0, 1000 * ms + frame - 6 * ms - 1), qint64(0));
+        // Six milliseconds or less before the next frame: held until a millisecond after
+        // it has begun, to go out with the one after
+        QCOMPARE(heldFor(first, 0, 1000 * ms + frame - 6 * ms), 7 * ms);
+        QCOMPARE(heldFor(first, 0, 1000 * ms + frame - 2 * ms), 3 * ms);
+        // As it begins: until a millisecond after
+        QCOMPARE(heldFor(first, 0, 1000 * ms), 1 * ms);
+        QCOMPARE(heldFor(first, 0, 1000 * ms + ms / 2), ms / 2);
+        // Outputs 3 ms apart: until a millisecond after the later one's has begun
+        QCOMPARE(heldFor(first, 3 * ms, 1000 * ms + 2 * ms), 2 * ms);
+        QCOMPARE(heldFor(first, 3 * ms, 1000 * ms + frame - 1 * ms), 5 * ms);
+        QCOMPARE(heldFor(first, 3 * ms, 1000 * ms + 4 * ms), qint64(0));
+        // Any number of frames on, and before the reading
+        QCOMPARE(heldFor(first, 0, 1000 * ms + 50 * frame + 5 * ms), qint64(0));
+        QCOMPARE(heldFor(first, 0, 1000 * ms + 50 * frame - 2 * ms), 3 * ms);
+        QCOMPARE(heldFor(first, 0, 1000 * ms - 3 * frame - 2 * ms), 3 * ms);
+        // No stretch left (outputs most of a frame apart): nothing is held
+        QCOMPARE(heldFor(first, frame - 7 * ms, 1000 * ms), qint64(0));
+        // nor with the card's frames not known
+        QCOMPARE(heldFor(CardClock {}, 0, 1000 * ms), qint64(0));
+    }
+
+    void aPassIsTakenToTakeWhatMostOfTheLastTook()
+    {
+        const qint64 ms = 1'000'000;
+        QCOMPARE(passLength({}), qint64(0));
+        QCOMPARE(passLength({5 * ms}), 5 * ms);
+        // Thirty-two passes of five to six milliseconds, and one held up for forty: the
+        // one held up is not what the next are timed by
+        QList<qint64> lately;
+        for (int i = 0; i < 31; ++i)
+            lately << 5 * ms + (i % 4) * ms / 4;
+        lately << 40 * ms;
+        QVERIFY2(passLength(lately) >= 5 * ms && passLength(lately) <= 6 * ms, qPrintable(QString::number(passLength(lately))));
+        // but passes that all take long are
+        QCOMPARE(passLength(QList<qint64>(32, 12 * ms)), 12 * ms);
+    }
+
+    void theOutputsOfOneScreenAreKeptToTheOneWhoseFramesBeginFirst()
+    {
+        const qint64 ms = 1'000'000;
+        const qint64 frame = 16'683'333;
+        // Two outputs in step (read at different moments, as they are): either will do,
+        // and they are no way apart
+        Together found = together({{1000 * ms, 2 * ms, frame}, {1000 * ms + 5 * frame + 3 * ms, 5 * ms, frame}});
+        QCOMPARE(found.first, 0);
+        QCOMPARE(found.apart, qint64(0));
+        // The second's frames begin 3 ms after the first's: kept to the first, before
+        // whose frame both can be handed theirs with none of the second's beginning
+        // meanwhile, and they go out 3 ms apart
+        found = together({{1000 * ms, 2 * ms, frame}, {1000 * ms, frame - 1 * ms, frame}});
+        QCOMPARE(found.first, 0);
+        QCOMPARE(found.apart, 3 * ms);
+        // and the other way about, whichever is which
+        found = together({{1000 * ms, frame - 1 * ms, frame}, {1000 * ms, 2 * ms, frame}});
+        QCOMPARE(found.first, 1);
+        QCOMPARE(found.apart, 3 * ms);
+        // The second's begin 3 ms BEFORE the first's (13.7 ms after): kept to the second
+        found = together({{1000 * ms, 2 * ms, frame}, {1000 * ms, 5 * ms, frame}});
+        QCOMPARE(found.first, 1);
+        QCOMPARE(found.apart, 3 * ms);
+        // Three: the one the other two follow soonest
+        found = together({{1000 * ms, 6 * ms, frame}, {1000 * ms, 8 * ms, frame}, {1000 * ms, 7 * ms, frame}});
+        QCOMPARE(found.first, 1);
+        QCOMPARE(found.apart, 2 * ms);
+        // One not read yet: none
+        QCOMPARE(together({{1000 * ms, 2 * ms, frame}, {}}).first, -1);
+        QCOMPARE(together({}).first, -1);
+    }
+
+    void theOneTheyAreKeptToIsNotChangedForAHair()
+    {
+        const qint64 ms = 1'000'000;
+        const qint64 frame = 16'683'333;
+        // In step but for the readings' own unevenness, now one a hair ahead and now the
+        // other: they stay with the one they have
+        const QList<CardClock> hairBehind {{1000 * ms, 2 * ms, frame}, {1000 * ms, 2 * ms + ms / 10, frame}};
+        QCOMPARE(together(hairBehind).first, 1);
+        QCOMPARE(together(hairBehind, 0).first, 0);
+        QCOMPARE(together(hairBehind, 0).apart, ms / 10);
+        QCOMPARE(together(hairBehind, 1).first, 1);
+        // but not when the other's frames begin more than a millisecond from its own
+        const QList<CardClock> apart {{1000 * ms, 2 * ms, frame}, {1000 * ms, 5 * ms, frame}};
+        QCOMPARE(together(apart, 0).first, 1);
+    }
+
+    void theOutputsOfOneScreenAreReadyTogetherOrNotAtAll()
+    {
+        const qint64 frame = 16'683'333;
+        const qint64 due = 1'000'000'000;
+        // Two outputs of one screen, another screen's two, and a screen of one output: the
+        // first screen's second output has no frame free
+        QList<Waiting> waiting {{due, frame}, {due, frame, false}, {due, frame}, {due, frame}, {due, frame}};
+        readyTogether(waiting, {0, 0, 1, 1, -1});
+        QVERIFY(!waiting[0].ready);
+        QVERIFY(!waiting[1].ready);
+        QVERIFY(waiting[2].ready && waiting[3].ready && waiting[4].ready);
+        // so neither is drawn in a pass, and the others are
+        QVERIFY(!drawnInPass(waiting[0], due));
+        QVERIFY(drawnInPass(waiting[2], due));
+        // A screen of one output with no frame free holds up nothing else
+        QList<Waiting> alone {{due, frame, false}, {due, frame}};
+        readyTogether(alone, {-1, -1});
+        QVERIFY(alone[1].ready);
     }
 
     void formatsOfDifferentRatesEachAtMostTheirOwn()

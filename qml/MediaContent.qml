@@ -44,6 +44,19 @@ import SimplePresenterApp
 // lead, a video is a picture fed from there, with no player and no sound of its own, so
 // the screens cannot drift apart and the sound is heard once. (A still each scene reads
 // for itself: it is read once whatever asks, and kept.)
+//
+// The scene that leads shows the player's own picture, which has each frame the moment
+// the player hands it over, on the player's thread; the scenes it feeds have it a moment
+// later, when the app's thread takes it. Between windows that does not matter: each is
+// drawn by a thread of its own, at its own display's refreshes. But the screens that go
+// out through a Blackmagic card are drawn together by the app's thread (DeckLinkScreen),
+// and the two outputs of a combined screen are two halves of one picture: with the half
+// that leads a frame of the video ahead of the other in a pass, the video tore where
+// they meet, for a frame (seen 2026-11-30 with a test video every frame of which was
+// another grey: in one pass of a thousand by the app's clock, and one of seventy with a
+// card's frames as the clock). So in such a scene (`together`) the player's own picture
+// is not shown: it is fed, like the others and in the same turn of the app's thread
+// (FrameRelay), from one out of sight that the player is given instead.
 Item {
     id: root
 
@@ -54,6 +67,10 @@ Item {
     property var content: null
     // Whether this plays a video itself, or is fed the frames of the scene that does
     property bool leads: true
+    // Whether a video this plays is shown here as it is in the scenes it feeds, by its
+    // frames as the app's thread takes them, and not by the player's own picture: for a
+    // scene drawn by the app's thread together with others (see above)
+    property bool together: false
     // How much of this instance is on show, from 0 to 1: kept by the layer it is in
     // (see TransitionLayer), and all of it when it is used by itself
     property real level: 1
@@ -279,7 +296,7 @@ Item {
                 id: mediaPlayer
 
                 source: root.content?.source ?? ""
-                videoOutput: output
+                videoOutput: root.together ? arriving.item : output
                 // (No audio output: its sound, if it is to be heard, is handed to the
                 // mixer by `sound`, below, which gives the player what to send it to.)
                 loops: root.content?.loops === false || movie.trimmed ? 1
@@ -352,10 +369,39 @@ Item {
                 }
             }
 
-            // The other screens' scenes take their frames from here.
+            // The other screens' scenes take their frames from here: from the picture it
+            // shows, which is the player's own; or (`together`) from the one out of sight
+            // that the player is given, which this scene's picture is fed from as theirs are.
             readonly property int playId: root.content?.playId ?? 0
-            Component.onCompleted: MediaFeeds.offer(playId, output.videoSink)
-            Component.onDestruction: MediaFeeds.withdraw(playId, output.videoSink)
+            Component.onCompleted: {
+                if (!root.together)
+                    MediaFeeds.offer(playId, output.videoSink)
+            }
+            Component.onDestruction: {
+                if (!root.together)
+                    MediaFeeds.withdraw(playId, output.videoSink)
+            }
+
+            // (In this scene's window, as the picture shown is, so that the player decodes
+            // for it as it would for that one: made only where it is wanted.)
+            Loader {
+                id: arriving
+
+                active: root.together
+                sourceComponent: VideoOutput {
+                    id: taken
+
+                    visible: false
+                    Component.onCompleted: MediaFeeds.offer(movie.playId, taken.videoSink)
+                    Component.onDestruction: MediaFeeds.withdraw(movie.playId, taken.videoSink)
+
+                    FrameRelay {
+                        source: taken.videoSink
+                        target: output.videoSink
+                        interval: 0
+                    }
+                }
+            }
 
             // A video that goes round for a length of time stops where it is when the
             // time is up.

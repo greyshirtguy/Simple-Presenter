@@ -78,7 +78,11 @@ Flickable {
     }
 
     // The screens going out through a card that are drawn by the chosen output's frames now
-    readonly property var keptToClock: Object.values(senders).filter(sender => sender && sender.clock !== undefined && sender.clock !== "")
+    readonly property var keptToClock: Object.values(senders).filter(sender => sender && sender.clock !== undefined && sender.clock !== ""
+                                                                               && !sender.clockShared)
+    // The outputs of a screen of several outputs going out through a card, which are kept
+    // to the frames of one of themselves whatever the Clock Source is (see DeckLinkScreen)
+    readonly property var keptTogether: Object.values(senders).filter(sender => sender && sender.clockShared === true)
 
     contentHeight: column.height
     clip: true
@@ -484,7 +488,12 @@ Flickable {
                         : !row.sender.sending ? "Switched off with the " + (row.screen.kind === "stage" ? "stage" : "audience") + " screens, on the toolbar."
                         : "Going out through " + row.screen.decklinkName + " as " + row.screen.decklinkFormat
                           + (row.keyed ? ", keyed " + row.screen.decklinkKey + "ly, " + row.screen.decklinkAlpha + ", at " + row.screen.decklinkBlend + "%." : ".")
-                          + (row.sender.clock !== "" ? " Drawn in time with the frames of " + row.sender.clock + "." : "")
+                          + (row.sender.clock === "" ? ""
+                             : !row.sender.clockShared ? " Drawn in time with the frames of " + row.sender.clock + "."
+                             : " Drawn in time with the frames of " + row.sender.clock + ", as this screen's other output is"
+                               + (row.sender.apart >= 0 ? ": by the card's clocks their frames begin " + row.sender.apart.toFixed(1) + " ms apart" : "")
+                               + (row.sender.reference === 1 ? ", and the card says it is locked to a reference signal."
+                                  : row.sender.reference === 0 ? ", and the card says it has no reference signal." : "."))
                           + (row.card === null && DeckLink.looked ? " (It is not among the outputs found now.)" : ""))
                     : !Ndi.available ? "NDI's library is not on this computer yet, so this screen is not being sent."
                     : row.sender === null ? ""
@@ -713,14 +722,20 @@ Flickable {
                 wrapMode: Text.Wrap
                 color: "#9a9da3"
                 font.pixelSize: 12
-                text: DeckLink.clockSource === ""
-                      ? "Each display is drawn at its own refreshes, and each screen going out through a card by the app's own clock, at its "
-                        + "format's rate. A card goes by a clock of its own, and the two drift apart a little at every frame."
-                      : section.keptToClock.length === 0
-                      ? DeckLink.clockSourceName + " is not going out now, so the screens going out through a card are drawn by the app's own "
-                        + "clock, until it is."
-                      : "The screens going out through a card at the rate of " + DeckLink.clockSourceName + " are drawn in time with its frames, "
-                        + "each a little before one begins. A screen at another rate, and every display, keeps its own."
+                text: (DeckLink.clockSource === ""
+                       ? "Each display is drawn at its own refreshes, and each screen going out through a card by the app's own clock, at its "
+                         + "format's rate. A card goes by a clock of its own, and the two drift apart a little at every frame."
+                       : section.keptToClock.length === 0
+                       ? DeckLink.clockSourceName + " is not going out now, so the screens going out through a card are drawn by the app's own "
+                         + "clock, until it is."
+                       : "The screens going out through a card at the rate of " + DeckLink.clockSourceName + " are drawn in time with its frames, "
+                         + "each a little before one begins. A screen at another rate, and every display, keeps its own.")
+                      + (section.keptTogether.length > 0
+                         ? " The card outputs of a screen of several outputs are drawn in time with the frames of one of themselves, whatever "
+                           + "this is set to, so that they are handed their parts of the picture between the same two frames"
+                           + (DeckLink.clockSource === "" ? "; and by Automatic, so is any other screen going out through a card at their rate."
+                                                          : ".")
+                         : "")
             }
         }
 

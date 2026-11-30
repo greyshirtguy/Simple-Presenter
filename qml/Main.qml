@@ -6879,6 +6879,8 @@ Window {
                     alpha: audienceHost.screen.decklinkAlpha
                     key: audienceHost.screen.decklinkKey
                     blend: audienceHost.screen.decklinkBlend
+                    // (One of the outputs of a screen of several: kept together with the others)
+                    group: (audienceHost.screen.columns ?? 1) * (audienceHost.screen.rows ?? 1) > 1 ? audienceHost.wholeId : ""
                     active: win.outputEnabled
                     Component.onCompleted: win.senderMade(audienceHost.modelData, this)
                     Component.onDestruction: win.senderGone(audienceHost.modelData, this)
@@ -6887,6 +6889,7 @@ Window {
                         id: cardScene
 
                         leads: audienceHost.leads
+                        together: true
                         slideOn: audienceHost.look.slide
                         mediaOn: audienceHost.look.media
                         announcementsOn: audienceHost.look.announcements
@@ -6924,7 +6927,10 @@ Window {
                         frameInterval: cardSender.frameInterval
                         showStatistics: Screens.showStatistics
                         statisticsTitle: audienceHost.title + " · " + audienceHost.screen.decklinkName + " · " + audienceHost.screen.decklinkFormat
-                        drawnBy: cardSender.clock !== "" ? "the frames of " + cardSender.clock + ", the Clock Source" : "the app's clock, at the format's rate"
+                        drawnBy: cardSender.clock === "" ? "the app's clock, at the format's rate"
+                               : cardSender.clockShared ? "the frames of " + cardSender.clock + ", with this screen's other output"
+                               : DeckLink.clockSource !== "" ? "the frames of " + cardSender.clock + ", the Clock Source"
+                               : "the frames of " + cardSender.clock + ", with the outputs of a combined screen"
                         Component.onCompleted: win.sceneMade(audienceHost.modelData, cardScene, true)
                         Component.onDestruction: win.sceneGone(audienceHost.modelData, cardScene)
                     }

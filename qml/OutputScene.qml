@@ -60,6 +60,12 @@ Item {
     // Whether this scene plays the media itself. One scene does, for all of them: a
     // video is decoded once, and the others are handed its frames (see MediaContent).
     property bool leads: true
+    // Whether this scene is drawn by the app's thread together with others, as the
+    // screens going out through a Blackmagic card are (see DeckLinkScreen): a video it
+    // plays is then shown here by its frames as that thread takes them, as it is in the
+    // scenes it feeds, so that none of them is a frame of it ahead of another when they
+    // are drawn (see MediaContent)
+    property bool together: false
     // Which of the layers this screen gets, as the look that is live has it (see
     // Looks): a layer it does not get is still kept up to date, out of sight, so that it
     // is there at once when a look gives it back; and how long a layer takes to come
@@ -410,6 +416,7 @@ Item {
                         duration: scene.mediaDuration
                         delegate: MediaContent {
                             leads: scene.leads
+                            together: scene.together
                             onEnded: (playId) => scene.mediaEnded(playId)
                             onMarkerReached: (playId, marker) => scene.markerReached(playId, marker, "media")
                             markersOf: scene.markersOf
@@ -528,6 +535,7 @@ Item {
 
                 sourceComponent: AnnouncementLayer {
                     leads: scene.leads
+                    together: scene.together
                     onLanded: announcementsGate.landed()
                     onMarkerReached: (playId, marker) => scene.markerReached(playId, marker, "announcements")
                     markersOf: scene.markersOf

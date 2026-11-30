@@ -7,6 +7,7 @@
 
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QHash>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions>
@@ -84,6 +85,9 @@ public:
     // nanoseconds, by the clock its frames go out by; false if it cannot say. (On the
     // thread display() is on: a card busy with a frame may keep its caller waiting.)
     virtual bool readClock(qint64 *inFrame, qint64 *period) = 0;
+    // Whether the card says the output is locked to a reference signal (genlock): 1 that
+    // it is, 0 that it is not, -1 if it cannot say (on the thread display() is on)
+    virtual int reference() { return -1; }
     // For the tests: for each frame handed over since this was last asked, which of the
     // card's own frames it came in (counted from any start) and how far into it, in
     // milliseconds (the pretend card's only)
@@ -424,6 +428,14 @@ public:
         return true;
     }
 
+    int reference() override
+    {
+        BMDReferenceStatus status = 0;
+        if (!m_output || !m_enabled || m_output->GetReferenceStatus(&status) != S_OK || (status & bmdReferenceNotSupportedByHardware))
+            return -1;
+        return (status & bmdReferenceLocked) ? 1 : 0;
+    }
+
     void close() override
     {
         if (m_keyer) {
@@ -459,11 +471,15 @@ private:
 };
 
 // The tests' card: frames in memory, taken as soon as they are handed over. Its own
-// frames go by a clock of its own, as a card's do, from a moment after it was opened:
-// two percent slower than the format's, which no card's crystal is (theirs are a few
-// parts in a hundred thousand from the computer's), so that a test of a few seconds
-// sees plainly whether the screens keep to the card's frames or to the app's. It keeps
-// which of those each frame handed to it came in, and how far into it.
+// frames go by a clock of its own, as a card's do: two percent slower than the format's,
+// which no card's crystal is (theirs are a few parts in a hundred thousand from the
+// computer's), so that a test of a few seconds sees plainly whether the screens keep to
+// the card's frames or to the app's. The frames of the first of the two outputs begin
+// at the passes' clock's nought and every frame after, and the second's three
+// milliseconds after the first's, as two outputs with no common reference may begin
+// theirs apart: so that a test sees whether the two outputs of one screen are handed
+// their frames between the same two of both. It keeps which of its frames each frame
+// handed to it came in, and how far into it.
 class PretendCard : public Card
 {
 public:
@@ -482,7 +498,7 @@ public:
         for (auto &frame : m_frames)
             frame.assign(size_t(m_rowBytes) * size_t(format.height), 0);
         m_period = decklinkformats::period(format) + decklinkformats::period(format) / 50;
-        m_origin = passesClock() + 7'000'000;
+        m_origin = output->id == QLatin1String("pretend-3") ? 3'000'000 : 0;
         return {};
     }
     int frames() const override { return 3; }
@@ -498,7 +514,7 @@ public:
         std::lock_guard<std::mutex> lock(m_handing);
         m_handedAt << at;
         // (Kept for a test to read; not without end, if none does)
-        if (m_handedAt.size() > 1000)
+        if (m_handedAt.size() > 20000)
             m_handedAt.removeFirst();
         return true;
     }
@@ -556,18 +572,22 @@ public:
     {
         if (!m_screens.contains(screen))
             m_screens << screen;
+        // (Its screen's outputs are found again, and said again in the log)
+        m_groups.remove(screen->m_group);
         keptTo();
     }
 
     void leave(DeckLinkScreen *screen)
     {
         m_screens.removeAll(screen);
-        screen->setClock(QString());
+        m_groups.remove(screen->m_group);
+        screen->setClock(QString(), false, -1);
         keptTo();
     }
 
-    // The output chosen as the clock has changed, or the card's frames have been read
-    // for the first time since a screen started going out through it
+    // The output chosen as the clock has changed, or a screen has been made one of the
+    // outputs of another screen, or a card's frames have been read for the first time
+    // since a screen started going out through it
     void clockChanged()
     {
         keptTo();
@@ -624,36 +644,129 @@ private:
         return source && source->m_cardClock.period > 0 && screen->m_sending && screen->m_period == source->m_period;
     }
 
+    // The outputs of the screen that `screen` is an output of, itself among them: those
+    // going out at its rate. None for a screen of one output.
+    QList<DeckLinkScreen *> groupOf(const DeckLinkScreen *screen) const
+    {
+        QList<DeckLinkScreen *> group;
+        if (screen->m_group.isEmpty() || !screen->m_sending)
+            return group;
+        for (DeckLinkScreen *other : m_screens) {
+            if (other->m_sending && other->m_group == screen->m_group && other->m_period == screen->m_period)
+                group << other;
+        }
+        return group;
+    }
+
+    // What a screen is kept to: the output whose frames it is drawn by, if any, and how
+    // long before each of them its pass begins; and, for one of the outputs of one
+    // screen, kept to one of themselves (`shared`), how far apart those outputs' frames
+    // begin
+    struct Kept
+    {
+        DeckLinkScreen *source = nullptr;
+        qint64 lead = 0;
+        bool shared = false;
+        qint64 apart = 0;
+    };
+
+    // One of the outputs of one screen: kept to the frames of one of themselves
+    // (decklinkformats::together), once two or more are going out and the frames of each
+    // have been read
+    Kept keptWithItsOwn(const DeckLinkScreen *screen)
+    {
+        const QList<DeckLinkScreen *> group = groupOf(screen);
+        if (group.size() < 2)
+            return {};
+        QList<decklinkformats::CardClock> clocks;
+        for (const DeckLinkScreen *output : group)
+            clocks << output->m_cardClock;
+        Group &kept = m_groups[screen->m_group];
+        const decklinkformats::Together found = decklinkformats::together(clocks, int(group.indexOf(kept.first.data())));
+        if (found.first < 0)
+            return {};
+        kept.first = group[found.first];
+        kept.apart = found.apart;
+        return {kept.first, decklinkformats::leadTogether(m_passLength, kept.first->m_cardClock.period, found.apart), true, found.apart};
+    }
+
+    // The outputs of one screen come first: they are kept to the frames of one of
+    // themselves, whatever the Clock Source is. Any other screen is kept to the Clock
+    // Source, if one is chosen and going out at its rate. And by Automatic, a screen
+    // going out at the rate of a screen of several outputs is drawn with those, by the
+    // same frames and as long before them: so that every screen of one rate is still
+    // drawn in one pass, as by the app's clock they all were. (Kept to the app's clock
+    // beside outputs kept to a card's, it would be drawn in passes of its own, between
+    // theirs, for as long as the two clocks happened to be half a frame apart.)
+    Kept keptOf(const DeckLinkScreen *screen)
+    {
+        const Kept own = keptWithItsOwn(screen);
+        if (own.source)
+            return own;
+        DeckLinkScreen *source = clockScreen();
+        if (keptToClock(screen, source))
+            return {source, decklinkformats::leadFor(m_passLength, source->m_cardClock.period), false, 0};
+        if (clockChoice().id.isEmpty() && screen->m_sending) {
+            for (const DeckLinkScreen *other : std::as_const(m_screens)) {
+                if (other == screen || other->m_group.isEmpty() || other->m_period != screen->m_period)
+                    continue;
+                const Kept theirs = keptWithItsOwn(other);
+                if (theirs.source)
+                    return {theirs.source, theirs.lead, false, 0};
+            }
+        }
+        return {};
+    }
+
     // Each screen says which output's frames it is drawn by, if any (for the settings,
     // and the statistics on the screens)
     void keptTo()
     {
-        const DeckLinkScreen *source = clockScreen();
-        for (DeckLinkScreen *screen : std::as_const(m_screens))
-            screen->setClock(keptToClock(screen, source) ? source->m_sentName : QString());
+        for (DeckLinkScreen *screen : std::as_const(m_screens)) {
+            const Kept kept = keptOf(screen);
+            screen->setClock(kept.source ? kept.source->m_sentName : QString(), kept.shared, kept.shared ? kept.apart : -1);
+        }
     }
 
-    // The screens waiting to be drawn, and what each is waiting for: kept to the clock's
-    // card's frames if it is of that card's rate. (The card's frames as last read, which
-    // is as each frame is handed over to it: read again if that was a second ago, and
-    // until the new reading comes, the old one, which is the card's frames still, near
-    // enough. Its crystal and the computer's are a few parts in a hundred thousand apart.)
+    // The screens waiting to be drawn, and what each is waiting for: kept to a card's
+    // frames if it is (keptOf). (The card's frames as last read, which is as each frame
+    // is handed over to it: read again if that was a second ago, and until the new
+    // reading comes, the old one, which is the card's frames still, near enough. Its
+    // crystal and the computer's are a few parts in a hundred thousand apart.) And the
+    // outputs of one screen are ready together or not at all (readyTogether).
     QList<decklinkformats::Waiting> waitingNow(qint64 now, QList<DeckLinkScreen *> *who)
     {
-        DeckLinkScreen *source = clockScreen();
-        if (source && (source->m_cardClock.period <= 0 || now - source->m_cardClock.at > 1'000'000'000))
-            source->readClockSoon();
+        const auto readAgain = [now](DeckLinkScreen *screen) {
+            if (screen->m_cardClock.period <= 0 || now - screen->m_cardClock.at > 1'000'000'000)
+                screen->readClockSoon();
+        };
+        if (DeckLinkScreen *source = clockScreen())
+            readAgain(source);
         QList<decklinkformats::Waiting> waiting;
+        QList<int> groups;
+        QStringList groupNames;
         for (DeckLinkScreen *screen : std::as_const(m_screens)) {
             if (!screen->waiting())
                 continue;
             decklinkformats::Waiting beat = screen->beat();
-            if (keptToClock(screen, source))
-                beat = decklinkformats::onCard(beat, source->m_cardClock, m_lead, now);
+            const QList<DeckLinkScreen *> group = groupOf(screen);
+            for (DeckLinkScreen *output : group)
+                readAgain(output);
+            const Kept kept = keptOf(screen);
+            if (kept.source)
+                beat = decklinkformats::onCard(beat, kept.source->m_cardClock, kept.lead, now);
             waiting << beat;
+            if (group.size() >= 2) {
+                if (!groupNames.contains(screen->m_group))
+                    groupNames << screen->m_group;
+                groups << int(groupNames.indexOf(screen->m_group));
+            } else {
+                groups << -1;
+            }
             if (who)
                 *who << screen;
         }
+        decklinkformats::readyTogether(waiting, groups);
         return waiting;
     }
 
@@ -690,31 +803,109 @@ private:
             for (DeckLinkScreen *screen : std::as_const(drawn))
                 frames << screen->readBack();
             const qint64 spent = took.nsecsElapsed();
+            // The outputs of one screen are not handed their frames as their cards' frames
+            // begin: held until just after, all of them to the same moment (worked out
+            // once, here: each working it out for itself, one might be held and not the
+            // other). On the thread each is handed over on, so that nothing waits here.
+            const qint64 ready = this->now();
             for (qsizetype i = 0; i < drawn.size(); ++i) {
-                if (frames[i] >= 0)
-                    drawn[i]->handOver(frames[i], m_passes, spent);
+                if (frames[i] < 0)
+                    continue;
+                const Kept kept = keptOf(drawn[i]);
+                const qint64 held = kept.shared ? decklinkformats::heldFor(kept.source->m_cardClock, kept.apart, ready) : 0;
+                drawn[i]->handOver(frames[i], m_passes, spent, held > 0 ? ready + held : 0);
             }
             for (qsizetype i = 0; i < taken.size(); ++i)
                 taken[i]->m_next = decklinkformats::nextAfter(beats[i], now);
-            // How long before the card's frames the passes are to be: by the longest of
-            // the last thirty or so
+            // How long a pass takes, for beginning the next ones in time for the card's
+            // frames: by the last thirty or so
             m_spent << spent;
             if (m_spent.size() > 32)
                 m_spent.removeFirst();
-            const DeckLinkScreen *source = clockScreen();
-            m_lead = decklinkformats::leadFor(*std::max_element(m_spent.cbegin(), m_spent.cend()), source ? source->m_period : 33'366'666);
+            m_passLength = decklinkformats::passLength(m_spent);
+            sayGroups(now);
         }
         // Any still waiting: one not due yet, or one that changed again as it was drawn
         schedule();
     }
 
+    // Into the log, once for each screen of several outputs going out through a card (and
+    // again, a minute or more later, if it has changed by two milliseconds: outputs of
+    // two cards with no common reference drift; and when what the card says of its
+    // reference signal has changed): which outputs they are, whose frames
+    // they are drawn by, how far apart their frames begin, and what the card says of its
+    // reference signal. It is what there is to go on when the parts of a picture are seen
+    // out of step on a wall. And the settings are told the same.
+    void sayGroups(qint64 now)
+    {
+        bool tell = false;
+        for (auto group = m_groups.begin(); group != m_groups.end(); ++group) {
+            Group &kept = group.value();
+            if (!kept.first)
+                continue;
+            // (The settings, when it has moved by half a millisecond: not at every reading)
+            if (kept.toldApart < 0 || qAbs(kept.apart - kept.toldApart) >= 500'000) {
+                kept.toldApart = kept.apart;
+                tell = true;
+            }
+            const QList<DeckLinkScreen *> outputs = groupOf(kept.first);
+            if (outputs.size() < 2)
+                continue;
+            QStringList names;
+            int locked = 0;
+            int unlocked = 0;
+            for (const DeckLinkScreen *output : outputs) {
+                names << QStringLiteral("\"%1\"").arg(output->m_sentName);
+                locked += output->m_reference == 1 ? 1 : 0;
+                unlocked += output->m_reference == 0 ? 1 : 0;
+            }
+            // (Said again at once when what the card says of its reference has changed: a
+            // card takes a moment to lock to one after an output is started, and one may
+            // be plugged in or pulled out)
+            const int references = locked * 100 + unlocked;
+            if (kept.saidApart >= 0 && references == kept.saidReferences
+                && (qAbs(kept.apart - kept.saidApart) < 2'000'000 || now - kept.saidAt < 60'000'000'000))
+                continue;
+            const QString reference = locked == outputs.size() ? QStringLiteral("; the card says each is locked to a reference signal")
+                                    : unlocked == outputs.size() ? QStringLiteral("; the card says it has no reference signal to lock them to")
+                                    : locked + unlocked > 0 ? QStringLiteral("; the card says %1 of them %2 locked to a reference signal").arg(locked)
+                                                                  .arg(locked == 1 ? QStringLiteral("is") : QStringLiteral("are"))
+                                                            : QString();
+            SessionLog::write("decklink", QStringLiteral("the outputs of one screen, %1, are drawn together by the frames of \"%2\": by the card's "
+                                                         "clocks their frames begin %3 ms apart, which is how far apart what they are handed "
+                                                         "goes out%4")
+                                              .arg(names.join(QStringLiteral(" and ")), kept.first->m_sentName)
+                                              .arg(double(kept.apart) / 1e6, 0, 'f', 1).arg(reference));
+            kept.saidApart = kept.apart;
+            kept.saidAt = now;
+            kept.saidReferences = references;
+        }
+        if (tell)
+            keptTo();
+    }
+
+    // A screen of several outputs going out through a card (by the screen's id): the one
+    // of its outputs the others are kept to, how far apart their frames begin, and what
+    // of that the log has been told, and when
+    struct Group
+    {
+        QPointer<DeckLinkScreen> first;
+        qint64 apart = 0;
+        qint64 saidApart = -1;
+        qint64 saidAt = 0;
+        int saidReferences = 0;
+        // (And what the settings were last told)
+        qint64 toldApart = -1;
+    };
+
     QList<DeckLinkScreen *> m_screens;
+    QHash<QString, Group> m_groups;
     QTimer m_timer;
     int m_passes = 0;
-    // How long passes have taken lately, and so how long before a card's frame a pass is
-    // to be, while a card's frames are the clock
+    // How long passes have taken lately, and so how long a pass is taken to take, for
+    // beginning it in time before a card's frame while a card's frames are the clock
     QList<qint64> m_spent;
-    qint64 m_lead = decklinkformats::leadFor(0, 33'366'666);
+    qint64 m_passLength = 0;
 };
 
 }
@@ -726,10 +917,13 @@ namespace {
 // The card's frames, read now, on the passes' clock; none if the card cannot say
 decklinkformats::CardClock readCardClock(decklink::Card *card)
 {
+    // (The moment it was read at: halfway through the asking, which a card may take a
+    // while to answer)
     decklinkformats::CardClock clock;
+    const qint64 asked = decklink::passesClock();
     if (!card->readClock(&clock.inFrame, &clock.period))
         return {};
-    clock.at = decklink::passesClock();
+    clock.at = asked + (decklink::passesClock() - asked) / 2;
     return clock;
 }
 
@@ -1117,6 +1311,7 @@ bool DeckLinkScreen::start()
     m_drawingLongest = 0;
     m_cardClock = {};
     m_clockAsked = false;
+    m_reference = -1;
     m_problem.clear();
     SessionLog::write("decklink", QStringLiteral("a screen goes out through \"%1\" as %2%3").arg(m_outputName, m_format,
                                   keyed ? QStringLiteral(", keyed %1ly, %2, at %3%").arg(m_key, m_alpha).arg(m_blend) : QString()));
@@ -1215,16 +1410,28 @@ int DeckLinkScreen::readBack()
     return slot;
 }
 
-void DeckLinkScreen::handOver(int slot, int pass, qint64 took)
+void DeckLinkScreen::handOver(int slot, int pass, qint64 took, qint64 notBefore)
 {
     m_slotPass[slot] = pass;
     ++m_drawings;
     m_drawingTotal += took;
     m_drawingLongest = qMax(m_drawingLongest, took);
+    if (m_trailing) {
+        const uchar *row = m_card->bytes(slot) + qsizetype(m_sentSize.height() / 2) * m_card->rowBytes();
+        const auto at = [row](int x) { return qRgba(row[x * 4 + 2], row[x * 4 + 1], row[x * 4], row[x * 4 + 3]); };
+        m_trail << Handed {pass, at(m_sentSize.width() / 4), at(m_sentSize.width() * 3 / 4)};
+        // (Kept for a test to read; not without end, if it stops asking)
+        if (m_trail.size() > 20000)
+            m_trail.removeFirst();
+    }
     decklink::Card *card = m_card.get();
     QPointer<DeckLinkScreen> self(this);
     const int run = m_run;
-    QMetaObject::invokeMethod(m_worker, [card, run, slot, self] {
+    QMetaObject::invokeMethod(m_worker, [card, run, slot, self, notBefore] {
+        // (Held until then, on the passes' clock: see Passes::pass)
+        const qint64 wait = notBefore > 0 ? notBefore - passesClock() : 0;
+        if (wait > 0)
+            QThread::usleep(static_cast<unsigned long>(wait / 1000));
         const bool ok = card->display(slot);
         // The card's frames, read as each frame is handed over, here on the card's thread
         // (see Passes): what the passes keep to while this card is the clock
@@ -1247,19 +1454,25 @@ void DeckLinkScreen::readClockSoon()
     const int run = m_run;
     QMetaObject::invokeMethod(m_worker, [card, run, self] {
         const decklinkformats::CardClock clock = readCardClock(card);
+        // (And what the card says of its reference signal, which is asked no oftener)
+        const int reference = card->reference();
         if (self)
-            QMetaObject::invokeMethod(self.data(), [self, run, clock] {
+            QMetaObject::invokeMethod(self.data(), [self, run, clock, reference] {
                 if (self)
-                    self->clockRead(run, clock);
+                    self->clockRead(run, clock, reference);
             }, Qt::QueuedConnection);
     }, Qt::QueuedConnection);
 }
 
-void DeckLinkScreen::clockRead(int run, const decklinkformats::CardClock &clock)
+void DeckLinkScreen::clockRead(int run, const decklinkformats::CardClock &clock, int reference)
 {
     m_clockAsked = false;
     if (!m_sending || run != m_run)
         return;
+    if (reference != m_reference) {
+        m_reference = reference;
+        emit clockChanged();
+    }
     takeClock(clock);
     Passes::the().schedule();
 }
@@ -1274,17 +1487,44 @@ void DeckLinkScreen::takeClock(const decklinkformats::CardClock &clock)
         Passes::the().clockChanged();
 }
 
-void DeckLinkScreen::setClock(const QString &name)
+void DeckLinkScreen::setClock(const QString &name, bool shared, qint64 apart)
 {
-    if (name == m_clock)
+    // (How far apart, to a tenth of a millisecond: each reading of it differs by a hair,
+    // and the settings are not to be told so at every frame)
+    const qint64 rounded = apart < 0 ? -1 : (apart + 50'000) / 100'000 * 100'000;
+    if (name == m_clock && shared == m_clockShared && rounded == m_apart)
         return;
     m_clock = name;
+    m_clockShared = shared;
+    m_apart = rounded;
     emit clockChanged();
+}
+
+void DeckLinkScreen::setGroup(const QString &group)
+{
+    if (group == m_group)
+        return;
+    // (The passes keep what they know of a screen's outputs by the screen)
+    const bool joined = m_sending;
+    if (joined)
+        Passes::the().leave(this);
+    m_group = group;
+    emit groupChanged();
+    if (joined) {
+        Passes::the().join(this);
+        Passes::the().clockChanged();
+    }
 }
 
 QList<QPointF> DeckLinkScreen::handedAt() const
 {
     return m_card ? m_card->handedAt() : QList<QPointF>();
+}
+
+QList<DeckLinkScreen::Handed> DeckLinkScreen::trail()
+{
+    m_trailing = true;
+    return std::exchange(m_trail, {});
 }
 
 void DeckLinkScreen::schedule()
