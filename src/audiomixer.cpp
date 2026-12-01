@@ -157,11 +157,27 @@ public:
         QMetaObject::invokeMethod(owner, [owner, said, heldMs, error] { owner->opened(said, heldMs, error); }, Qt::QueuedConnection);
     }
 
+    // reset(), and not stop(). A sink that is stopped goes on being played by the system
+    // until what it holds has been played out, and Qt (6.10, with PipeWire) hears that it
+    // has through this thread's events, and only then lets go of the system's stream.
+    // As the app quits there are no more events here: the mixer ends this thread straight
+    // after. So the stream lived on, still called on the system's own sound thread, until
+    // Qt took it apart as the program ended, under that thread's feet, and now and then
+    // the program crashed there, after the app had closed and its log had said so.
+    // (Found 2026-11-30, from a crash of 0.143 on another computer. Read in Qt 6.10.2's
+    // qpipewire_audiosink.cpp, qpipewire_audiostream.cpp and
+    // qpipewire_audiocontextmanager.cpp, and brought about here by a program that does
+    // only this: of some 2,500 runs that stopped the sink, 14 crashed as they ended, two
+    // of three looked at just so; of some 3,000 that reset it, 2, which were not looked
+    // at. One that was, from runs with the sound service kept busy, was another fault of
+    // Qt's in the program's ending, which the end of main in main.cpp is for.)
+    // A sink that is reset is let go of there and then. What is lost is the 30 ms it
+    // held, of a device that is being closed.
     void close()
     {
         if (!m_sink)
             return;
-        m_sink->stop();
+        m_sink->reset();
         delete m_sink;
         m_sink = nullptr;
         m_source->close();
@@ -185,11 +201,39 @@ AudioMixer::AudioMixer(QObject *parent)
     m_thread.setObjectName(QStringLiteral("Sound"));
     m_watch.setInterval(500);
     connect(&m_watch, &QTimer::timeout, this, &AudioMixer::watch);
+    if (QCoreApplication *app = QCoreApplication::instance())
+        connect(app, &QCoreApplication::aboutToQuit, this, &AudioMixer::end);
     configure();
 }
 
 AudioMixer::~AudioMixer()
 {
+    end();
+    if (s_mixer == this)
+        s_mixer = nullptr;
+}
+
+// As the app begins to quit, and not as the mixer goes. The mixer is the application's
+// child, so it goes last of all: left to that, the device stays open, and anything still
+// sounding plays on, while the windows and scenes are taken down.
+//
+// It was put here for another reason first, which did not hold. Letting go of the device
+// makes the system's sound service tell every program that listens to it, this one too,
+// that the stream and its ports and links have gone; and Qt (6.10, with PipeWire) crashes
+// if its thread for those notices handles one during the program's own ending (seen in
+// two cores, 2026-11-30 and 12-01: see the end of main in main.cpp). Let go of here, the
+// notices were to have long come by then. A scripted test's app still ended by SIGABRT a
+// third of a second after this had let go. What keeps the app out of that fault is in
+// main, which does not run the program's own ending at all.
+void AudioMixer::end()
+{
+    // (Said only where there was a device to let go of; and not at all if the log has
+    // been closed already, which it has when this is the mixer going.)
+    if (m_open && !m_ended)
+        SessionLog::write("audio", QStringLiteral("The app is closing: the sound device is let go of"));
+    m_ended = true;
+    m_open = false;
+    m_watch.stop();
     if (m_output) {
         MixOutput *output = m_output;
         QMetaObject::invokeMethod(output, [output] {
@@ -200,8 +244,6 @@ AudioMixer::~AudioMixer()
     }
     m_thread.quit();
     m_thread.wait();
-    if (s_mixer == this)
-        s_mixer = nullptr;
 }
 
 AudioMixer *AudioMixer::instance()
@@ -550,7 +592,7 @@ void AudioMixer::devicesMayHaveChanged()
 
 void AudioMixer::ensureOpen()
 {
-    if (m_open)
+    if (m_open || m_ended)
         return;
     m_device = resolve();
     m_deviceName = m_device.description();

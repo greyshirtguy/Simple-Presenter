@@ -1,5 +1,6 @@
 #include "testhook.h"
 
+#include "audiomixer.h"
 #include "benchmark.h"
 #include "capturescreen.h"
 #include "decklink.h"
@@ -18,6 +19,9 @@
 #include <QGuiApplication>
 #include <QColor>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -26,6 +30,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QPointer>
+#include <QProcess>
 #include <QQuickWindow>
 #include <QThread>
 #include <QVideoSink>
@@ -34,6 +39,9 @@
 #include <QTimer>
 #include <QUrl>
 #include <QWheelEvent>
+
+#include <cstdio>
+#include <cstdlib>
 
 // (Qt's own way of sending a key by way of an application's shortcuts, which it keeps
 // for its tests.)
@@ -412,6 +420,31 @@ public:
         QGuiApplication::clipboard()->setMimeData(data);
     }
     Q_INVOKABLE void quit() { QCoreApplication::quit(); }
+    // How many streams of sound to be played the system's sound service (PipeWire) has of this app's now, by what its
+    // own pw-dump says; -1 if it cannot be asked. For seeing that a sound device the app has closed has been let go
+    // of there too, which is not the same thing: see MixOutput::close in audiomixer.cpp.
+    Q_INVOKABLE int soundStreams()
+    {
+        QProcess dump;
+        dump.start(QStringLiteral("pw-dump"), QStringList());
+        if (!dump.waitForFinished(5000) || dump.exitStatus() != QProcess::NormalExit || dump.exitCode() != 0)
+            return -1;
+        const QJsonArray objects = QJsonDocument::fromJson(dump.readAllStandardOutput()).array();
+        int found = 0;
+        for (const QJsonValue &each : objects) {
+            const QJsonObject props = each.toObject().value(QLatin1String("info")).toObject().value(QLatin1String("props")).toObject();
+            if (props.value(QLatin1String("media.class")).toString() == QLatin1String("Stream/Output/Audio")
+                && props.value(QLatin1String("application.process.id")).toVariant().toLongLong() == QCoreApplication::applicationPid())
+                ++found;
+        }
+        return found;
+    }
+    // The sound device let go of as it is when the app begins to quit (AudioMixer::end): nothing is heard after
+    Q_INVOKABLE void endSound()
+    {
+        if (AudioMixer *mixer = AudioMixer::existing())
+            mixer->end();
+    }
     // How much of the picture an NDI screen last drew to send is red, from 0 to 1 (see redShare); -1 before there is
     // one
     Q_INVOKABLE double ndiRed(QObject *screen)
@@ -732,6 +765,13 @@ void start(QQmlApplicationEngine &engine, QQuickWindow *operatorWindow, const QC
 {
     if (!asked(parser))
         return;
+    // The program's own ending is not to be run: main ends the process before it, because Qt now and then crashes
+    // there (see the end of main in main.cpp). If it is run after all, every scripted test says so, as a check
+    // that failed.
+    std::atexit([] {
+        std::fputs("  FAILED  the program's own ending was run: main is to end the process before it\n", stdout);
+        std::fflush(stdout);
+    });
     TestInput *testInput = input();
     testInput->window = operatorWindow;
     testInput->directory = parser.value(framesName);

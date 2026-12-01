@@ -197,6 +197,9 @@
 #include <QTemporaryDir>
 #include <QTextStream>
 
+#include <cstdio>
+#include <unistd.h>
+
 static int findScreen(const QString &spec)
 {
     const auto screens = QGuiApplication::screens();
@@ -277,6 +280,8 @@ static void chooseVideoDecoding(int argc, char *argv[])
     SessionLog::write("video", decodingchoice::logLine(choice));
 }
 
+static int runApp(int argc, char *argv[]);
+
 int main(int argc, char *argv[])
 {
     // The process that draws the pictures of slides for the API, which the app starts
@@ -294,6 +299,46 @@ int main(int argc, char *argv[])
     // it ends (see captureencoder::probe for why that is not done in the app itself)
     if (captureencoder::isProbe(argc, argv))
         return captureencoder::runProbe(argc, argv);
+
+    const int result = runApp(argc, argv);
+    // The app has closed. Its log has said so, and everything of its own has been taken
+    // down as runApp returned, the application object last. What would come now is the
+    // program's own ending: the exit handlers, in which every library destroys what it
+    // keeps for the whole run, Qt among them. That is not run: the process is ended here.
+    //
+    // Why. Qt Multimedia (6.10, with PipeWire) keeps a thread listening to the system's
+    // sound service until part of the way through that ending, and takes its streams of
+    // sound apart there. A notice from the service that the thread handles meanwhile is
+    // handled with things it uses already destroyed, and a stream that is still playing
+    // is taken apart under the sound thread's feet. Either crashes the program, now and
+    // then, after the app has closed: the desktop says SimplePresenter crashed, and the
+    // log ends "Closed normally". (Found 2026-11-30, from a crash of 0.143 on another
+    // computer. In each of five cores of such crashes, that one's and four from a
+    // program that does only what the app's mixer does, the main thread was in Qt
+    // Multimedia's taking down of its sound, which by Qt's source only the exit handlers
+    // run. That program ended badly in 2 of some 460 runs with the sound service kept
+    // busy telling of clients come and gone; ended as here, in none of 3,100. A scripted
+    // test's app ended by SIGABRT a third of a second after closing, once in some three
+    // hundred closings, before this was here: that one was not looked at, and that it
+    // was the same fault is a GUESS.) The fault is Qt's, and this does not mend it: with
+    // no ending, there is nothing for it to happen in.
+    //
+    // What is not run, then, is nothing of the app's. The log is closed
+    // (SessionLog::finish), settings are written as they change and when what holds them
+    // goes, the threads that make thumbnails and paint text are waited for as the app
+    // begins to quit, and the processes the app starts belong to objects that have gone.
+    // Standard output is written out first, for the self-test, the benchmark and a
+    // scripted test, which print. The three helpers above end in the ordinary way: they
+    // are other programs in effect, and none was seen to end badly.
+    std::fflush(nullptr);
+    _exit(result);
+}
+
+// The app itself, from choosing a window system to its windows having closed. Apart from
+// main so that all it makes, the application object too, has gone when it returns: see
+// the end of main for why that matters.
+static int runApp(int argc, char *argv[])
+{
     chooseWindowSystem(argc, argv);
     // The log is opened before anything else is tried, so that whatever goes wrong in
     // starting up, down to there being no way to put a window on the screen, is in it.

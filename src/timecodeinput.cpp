@@ -75,6 +75,11 @@ QVariantList Timecode::devices()
 
 Timecode::~Timecode()
 {
+    // (Reset before it goes, and not left to be stopped as it does: a sink that is
+    // stopped is let go of by Qt only once this thread has had more events, and as the
+    // app quits it has none. See MixOutput::close in audiomixer.cpp.)
+    if (m_monitor)
+        m_monitor->reset();
     delete m_monitor;
     delete m_source;
 }
@@ -534,7 +539,8 @@ void Timecode::setAudible(bool audible)
         return;
     m_audible = audible;
     if (m_monitor) {
-        m_monitor->stop();
+        // (reset(), as in the destructor: what it held is not wanted either)
+        m_monitor->reset();
         m_monitor->deleteLater();
         m_monitor = nullptr;
         m_monitorSound = nullptr;

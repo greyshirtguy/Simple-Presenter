@@ -4651,6 +4651,16 @@ def run_test(name, binary, run_dir, desktop, cache):
     return run_on(name, binary, run_dir, desktop, cache)
 
 
+def how_ended(status):
+    """What a program's ending is called: the signal that stopped it, by its name where it has one, or its status."""
+    if status >= 0:
+        return "with status %d" % status
+    try:
+        return "by signal %d (%s)" % (-status, signal.Signals(-status).name)
+    except ValueError:
+        return "by signal %d" % -status
+
+
 def run_on(name, binary, run_dir, desktop, cache):
     recipe = TESTS[name]
     test_dir = os.path.join(run_dir, name)
@@ -4698,6 +4708,11 @@ def run_on(name, binary, run_dir, desktop, cache):
     try:
         done = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=recipe["timeout"])
         output = done.stdout.decode(errors="replace")
+        # (How the app ended is a check as well. A script quits it as closing its window does, and it is to end as
+        # an app that was closed ends. One that crashed on its way out, after its script had passed, used to pass:
+        # twice in a month of runs, by the system's own log of crashes, in tests that play sound. Found 2026-11-30.)
+        if done.returncode != 0:
+            output += "\n  FAILED  THE APP DID NOT END AS ONE THAT WAS CLOSED DOES: it ended %s\n" % how_ended(done.returncode)
     except subprocess.TimeoutExpired as late:
         # (A failure, whether the script had ended or not: an app that does not quit when it is told to is one, as
         # the Calendar's window once kept it running with no windows)

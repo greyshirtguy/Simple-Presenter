@@ -137,6 +137,20 @@ QtObject {
                 return 400
             },
             () => {
+                // The device is kept open for half a minute after the last sound, so the system's sound service has
+                // the app's stream still. As the app begins to quit it is let go of there and then: left to be
+                // stopped as the mixer goes, Qt kept it, still playing, until the program's own ending, and now and
+                // then the program crashed there (see MixOutput::close and AudioMixer::end in audiomixer.cpp).
+                kept.streams = testInput.soundStreams()
+                check("the system's sound service has one stream of the app's while its sound device is open", kept.streams === 1, kept.streams)
+                testInput.endSound()
+                return 500
+            },
+            () => {
+                kept.streams = testInput.soundStreams()
+                check("and none once the app has begun to quit: it is let go of at once, not left for the program's ending", kept.streams === 0, kept.streams)
+            },
+            () => {
                 check("nothing went wrong on the way", !/PROBLEM|WARNING|ERROR/.test(testInput.readText(Log.path).split("\n").filter(l => !l.includes("qt.qpa.theme")).join("\n")),
                       testInput.readText(Log.path).split("\n").filter(l => /PROBLEM|WARNING|ERROR/.test(l)).slice(0, 3).join(" | "))
             }

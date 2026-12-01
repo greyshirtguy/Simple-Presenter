@@ -107,7 +107,13 @@ part's sources alone, and add it with `add_test`.
 These work the whole app as someone would. Each is a QML script (`tests/ui/t/<name>.qml`)
 that the app loads into its operator window and runs: it clicks, drags and types with
 `testInput`, looks at what the windows then hold and show, and prints a line for each
-thing it checks, `ok` or `FAILED`.
+thing it checks, `ok` or `FAILED`. A test fails as well if the app does not then end as
+an app that was closed ends: one that crashes on its way out has failed, however its
+checks went. (It used to pass. `sound` looks at what such a crash came of: that the
+system's sound service has no stream of the app's left once it has begun to quit.) And
+every test fails if the program's own ending is run once the app has closed: the app
+ends the process before it, because Qt now and then crashes there (the end of `main` in
+`src/main.cpp`), and the test hook says so if it is run after all.
 
 ```
 cmake -B build-tests -G Ninja -DSIMPLEPRESENTER_TEST_HOOK=ON

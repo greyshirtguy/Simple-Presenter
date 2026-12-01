@@ -139,6 +139,10 @@ public:
     void setTap(const std::shared_ptr<audiomix::Feed> &tap) { m_mixer.setTap(tap); }
     // How many channels the app has
     int channelCount() const { return int(m_channels.size()); }
+    // Lets go of the device and ends the mixer's thread, for good: nothing is opened
+    // after. Done as the app begins to quit (aboutToQuit), and not left for when the
+    // mixer goes, which is the last thing before the program ends: see the .cpp for why.
+    void end();
 
 signals:
     void channelsChanged();
@@ -184,6 +188,8 @@ private:
     // The device they are for
     QByteArray m_routesDevice;
     bool m_open = false;
+    // The app is quitting: the device is not opened again (end())
+    bool m_ended = false;
 
     QThread m_thread;
     MixOutput *m_output = nullptr;
