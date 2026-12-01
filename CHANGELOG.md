@@ -6,6 +6,37 @@ What each version brought, the newest first. Each version's number leads to its 
 which has the package and the notes written for it at the time. The note at the top of
 the [README](README.md) holds for every one of them: an experiment, not a product for use.
 
+## [0.145](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.145) · 2026-12-01
+
+- A crash as the program ended: the desktop saying that SimplePresenter had crashed just
+  after it was closed, with the app's log ending "Closed normally". It came after the app
+  had closed and saved all it saves, so nothing was lost by it. Seen once, with 0.143 on
+  a second computer.
+- The faults are in Qt 6.10's sound code for PipeWire, in the part of a program's ending
+  where every library destroys what it kept for the whole run. Sound that is still
+  playing is taken apart there under the sound thread's feet; and a notice from the
+  system's sound service that comes meanwhile is handled with things it needs already
+  destroyed. Either now and then crashes the program.
+- The app left its sound playing into that. It stopped its sound device in the ordinary
+  way, which Qt finishes only later, on a thread the app had ended by then; so it could
+  happen when the app was closed within half a minute of anything having sounded, which
+  is how long the device is kept open. The app now lets go of its sound device at once,
+  as it begins to quit, and the log says when it does. The sound of the timecode that
+  can be listened to is closed the same way.
+- That was not enough by itself: with it, the app of one scripted test in some three
+  hundred still ended by a crash just after closing. So once the app has closed, its log
+  ended and everything of its own taken down, it now ends the process there and then,
+  and the part of the program's ending that Qt crashed in is not run. The app leaves
+  nothing to that part.
+- In a small program made to bring the crash about, with the sound service kept busy, 2
+  of some 460 runs ended by a crash in the ordinary way, and none of 3,100 ended as the
+  app now ends.
+- Qt's faults are not mended by this: the app keeps out of them. It has not been tried
+  on the computer the crash was on.
+- A scripted test now fails if the app does not end as an app that was closed ends. The
+  tests never looked: the system's own list of crashes has two tests' apps ending by a
+  crash in November, in runs that passed.
+
 ## [0.144](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.144) · 2026-11-30
 
 - The two outputs of a combined screen that go out through a Blackmagic card, the two
