@@ -15,13 +15,24 @@ Libraries/<library name>/*.pro    presentations, one flat folder per library
 Media/...                         images and videos, in any depth of folders
 Playlists/Library                 playlists and playlist folders, in ProPresenter's format
 Playlists/Media                   media playlists and their folders, in ProPresenter's format
+Playlists/Audio                   the audio bin's playlists, in ProPresenter's format
 Themes/<theme name>/Theme         the themes, each in a folder of its name
 Configuration/Timers              the timers
 Configuration/Props               the props and their collections
 Configuration/Stage               the stage layouts
 Configuration/Macros              the macros and their collections
-Configuration/Groups              the groups, with their colours and their hotkeys
-Configuration/Workspace           the screens, and the looks
+Configuration/Groups              the groups, with their colours
+Configuration/KeyMappings         the groups' hotkeys
+Configuration/Labels              the labels a workspace keeps ready
+Configuration/ClearGroups         the clear groups
+Configuration/Messages            the messages
+Configuration/Calendar            the calendar's events
+Configuration/CCLI                the copyright display's settings
+Configuration/CommunicationDevices  ProPresenter's devices (read, never written)
+Configuration/Workspace           the screens, the looks, the masks, the audio set-up
+SimplePresenter/*.json            the few things of this app's own that belong to the
+                                  workspace and that ProPresenter has no place for
+                                  (background sound, disable dates)
 ```
 
 All of it is in ProPresenter's own formats. So a copy of a ProPresenter folder, dropped

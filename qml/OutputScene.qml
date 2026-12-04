@@ -17,9 +17,10 @@ import QtQuick
 // There is one of these for every audience screen, whatever the screen is sent out
 // through: in a window of its own (Output), or drawn where nobody sees it and sent over
 // the network (NdiScreen) or out of a card (DeckLinkScreen); and for a screen of several
-// outputs drawn as one, one for each output, which draws its part of the whole. Each is told the same things and draws them for itself, at
-// its own size. That each screen has layers of its own is also what will let a look
-// give one screen the slides and another only the media.
+// outputs drawn as one, one for each output, which draws its part of the whole. Each is
+// told the same things and draws them for itself, at its own size. That each screen has
+// layers of its own is also what lets a look give one screen the slides and another only
+// the media.
 //
 // It knows nothing about presentations. It is handed things to show (a slide map, or a
 // media file) and shows them; what is live is Show's business.

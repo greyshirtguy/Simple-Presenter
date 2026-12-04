@@ -167,8 +167,8 @@ void writeChords(rv::data::Graphics::Text *text, const QList<chords::Chord> &cho
 //     style of its words as plain values { family, size, bold, italic, color,
 //     capitals, alignment (0 left, 1 centred, 2 right) } for ChordedText.qml
 //   linkKind ("none", "element", "timer", "slideText", "clock", "videoCountdown",
-//     "stageMessage" or "other"): where the element's
-//     text comes from, if it is not its own. For another element of the slide,
+//     "stageMessage", "copyright", "marker", "timecode", "timecodeStatus" or "other"):
+//     where the element's text comes from, if it is not its own. For another element of the slide,
 //     linkElementId, linkElementName and linkTransform. For a timer, linkTimerId and
 //     linkTimerName (it is found by id, or failing that by name); linkTimerHours,
 //     linkTimerMinutes, linkTimerSeconds and linkTimerHundredths (how each part of the
@@ -187,7 +187,12 @@ void writeChords(rv::data::Graphics::Text *text, const QList<chords::Chord> &cho
 //     linkVideoIgnoreLooping (a video that goes round is not counted down). For what
 //     the stage is being told (the stage message), linkFlash (the element's fill
 //     flashes when a message is shown) and linkFlashColor (the colour it flashes).
-//     Those of the notes, the clock, the video and the stage message are there only
+//     For a playback marker, linkMarkerDestination (whose media: 0 the presentation's,
+//     1 the announcements', 2 the audio's), linkMarkerWhich (0 first, 1 previous,
+//     2 next, 3 last, 4 the one named), linkMarkerName, linkMarkerTime (the time to it
+//     in place of its name, written as a timer's, in the timer's four parts) and
+//     linkMarkerColor (drawn in the marker's colour). The copyright, the timecode and
+//     the timecode's status have nothing more. Those of the notes, the clock, the video and the stage message are there only
 //     for an element that is linked to such a thing: whoever reads them takes none to
 //     be no. (What draws a message of the messages' layer makes one more kind for
 //     itself, "message" with linkMessageId: see Messages::slideOf.) For
@@ -247,11 +252,14 @@ QVariantMap elementMap(const rv::data::Slide::Element &element);
 //     and shadowOpacity (0 to 1), and the same for textShadow...
 //   verticalAlignment, textScale, marginLeft, marginTop, marginRight, marginBottom
 //   chordsOn, chordNotation, chordColor
-//   linkKind ("none", "element", "timer", "slideText", "clock", "videoCountdown" or
-//     "stageMessage"), linkElementId, linkTransform, linkTimerId, linkTimerName,
+//   linkKind ("none", "element", "timer", "slideText", "clock", "videoCountdown",
+//     "stageMessage", "copyright", "marker", "timecode" or "timecodeStatus"),
+//     linkElementId, linkTransform, linkTimerId, linkTimerName,
 //     linkTimerHours, linkTimerMinutes, linkTimerSeconds, linkTimerHundredths,
 //     linkSlideNext, linkSlideSource, linkSlideName, linkSlidePreserve, linkClockDate,
-//     linkClockTime, linkClock24, linkVideoIgnoreLooping, linkFlash, linkFlashColor
+//     linkClockTime, linkClock24, linkVideoIgnoreLooping, linkFlash, linkFlashColor,
+//     linkColorTriggers, linkMarkerDestination, linkMarkerWhich, linkMarkerName,
+//     linkMarkerTime, linkMarkerColor
 //   visibilityRules, visibilityCriterion, visibilityConditions (conditions of kind
 //     "other" are kept as they were, by their index)
 // Renaming an element also renames it where other elements of the slide refer to it.

@@ -15,8 +15,9 @@
 // order the arrangement being viewed has them in.
 //
 // It was made as it was asked for, by someone who knows ProPresenter well; what
-// ProPresenter itself does with a number typed was not looked at. So what is here and
-// was not in the asking is this app's own, and a GUESS at what is wanted:
+// ProPresenter itself does with a number typed was not looked at. What is here and was
+// not in the asking is this app's own. The maintainer confirmed these the same day
+// (2026-10-12), all but the nought typed first, which is still this app's choice:
 //
 //   - Esc gives the number up at once, and Backspace takes its last digit off.
 //   - A number has four digits at most; a fifth is not taken.

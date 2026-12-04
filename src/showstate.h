@@ -463,9 +463,8 @@ public:
     Effects clearToLogo(const Workspace &workspace);
     // Clears what a clear group clears, which is those of its layers there are here:
     // the slide, the media, the announcements, the props, the messages, the audio
-    // (the music and the sound effects) and the audio effects (the sound effects
-    // alone). The other it names (video inputs) is ProPresenter's, and nothing is
-    // done for it. And it stops the timelines it names (its `timelines`, ProPresenter's
+    // (the music and the sound effects), the audio effects (the sound effects alone)
+    // and, since 0.105, the video inputs. And it stops the timelines it names (its `timelines`, ProPresenter's
     // Stop Timeline: "presentation" and "announcements"), whatever layers it has. A
     // group the workspace has not clears nothing.
     Effects clearGroup(const QString &id, const Workspace &workspace);

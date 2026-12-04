@@ -1144,9 +1144,6 @@ Effects State::clearToLogo(const Workspace &workspace)
 // button that clears the audio clears; and the second the sound effects alone, so
 // that a group can stop those and leave the music playing. A GUESS: whether
 // ProPresenter's own "audio" stops its sound effects too has not been seen.
-//
-// TO COME: a group names one more of ProPresenter's layers (video inputs: see
-// clearfile.h). When the show gains it, it is cleared here, for a group that has it.
 void State::clearGroup(const QVariantMap &group, Effects &effects)
 {
     const QStringList layers = group.value("layers").toStringList();

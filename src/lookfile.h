@@ -32,13 +32,12 @@
 // id is none of the saved ones'.)
 //
 // ProPresenter has more layers than this app has. Each look's line for a screen is a
-// set of switches, of which five are gone by here: the slides ("presentation
+// set of switches, of which six are gone by here: the slides ("presentation
 // foreground" in its file), the media ("presentation background"), the props, the
-// messages and the announcements; and beside the switches is the mask the screen is
-// given, if any (see maskfile.h). The other switch, for video inputs, is read, so that
-// a look can be shown whole, and is never changed here: it is left in the file as it
-// was found, and a look made here from nothing has it on, as ProPresenter's own new
-// look does.
+// messages, the announcements and, since 0.105, the video inputs
+// (`live_video_enabled`); and beside the switches is the mask the screen is given, if
+// any (see maskfile.h). A look made here from nothing has every switch on, as
+// ProPresenter's own new look does.
 //
 // The live look is the workspace's, in ProPresenter's file with the rest, so that the
 // workspace opened in ProPresenter again shows what it was showing here. (Up to and

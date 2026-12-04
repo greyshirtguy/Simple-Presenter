@@ -44,11 +44,12 @@ struct SwrContext;
 //     had, and takes the change a stretch later).
 //
 // The delay, and keeping in step. A player sends its sound a stretch at a time, as each
-// is due, and the device takes it a stretch at a time, as it needs it: a twentieth of a
+// is due, and the device takes it a stretch at a time, as it needs it: a fiftieth of a
 // second or so each for a video's sound (1024 frames), but a tenth for a WAV file's
-// (4096), and the system's sound service asks for 2048 frames at once from some devices
-// (PipeWire's sink with no hardware behind it, which the tests use: seen 2026-10-25).
-// So a feed is not mixed until its ring holds the largest stretch its player has sent
+// (4096). The device was once seen to take 2048 frames at once (the tests' sound
+// device, 2026-10-25); that was Qt reading the app's side 16 KB at a time, two
+// channels' worth of floats, and since the app's side is opened unbuffered (commit
+// 88cb728) the tests' device takes 1024. So a feed is not mixed until its ring holds the largest stretch its player has sent
 // and the largest the device has asked for, and a little more, and at least kLeast
 // (primed): then the device never finds it empty between two of the player's. Its
 // sound is heard that much after its picture, plus what the device holds; that is the

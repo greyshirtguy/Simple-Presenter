@@ -122,7 +122,7 @@ These are not ProPresenter's.
 ## What it does not do
 
 ProPresenter does a great deal that this does not. Among it: video in from a DeckLink card or over NDI; reordering slides in
-the editor; lists in text, and a text built a part at a time; importing PowerPoint; and
+the editor; lists in text, and a text built a part at a time; and
 much else. The
 [list of what is not there yet](https://github.com/greyshirtguy/Simple-Presenter/blob/main/docs/todo.md)
 is longer, and not even it is the whole of it.

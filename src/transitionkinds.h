@@ -15,7 +15,7 @@
 // which knows a transition by the same id and an option by the same label; this is what a
 // transition chosen there is written into a file as (builds::writeTransition), so that a
 // build or a slide's transition made here is laid out as ProPresenter lays out its own.
-// Five of ProPresenter's are for text alone (category "TextAnimation": Blur Reveal and
+// Six of ProPresenter's are for text alone (category "TextAnimation": Blur Reveal and
 // the rest, which build a text a part at a time); the app draws none of those.
 namespace transitionkinds {
 

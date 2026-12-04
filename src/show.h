@@ -116,7 +116,6 @@ class Show : public QObject
     Q_PROPERTY(QVariantMap screenLayouts READ screenLayouts NOTIFY screenLayoutsChanged)
     Q_PROPERTY(QString stageLayoutId READ stageLayoutId WRITE setStageLayoutId NOTIFY screenLayoutsChanged)
 
-    // The look that is live, by id; "" for none, which is every screen getting everything
     // The saved look that was last made live, by id. Setting it makes that look live
     // (see lookAsked); adoptLook() only says which it was.
     Q_PROPERTY(QString lookId READ lookId WRITE setLookId NOTIFY lookChanged)

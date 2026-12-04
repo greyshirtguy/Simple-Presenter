@@ -141,7 +141,7 @@ protoc -I $P --decode rv.data.Presentation $P/presentation.proto < "Some Song.pr
 | File in a workspace | `--decode` | from |
 | --- | --- | --- |
 | `Libraries/<library>/<name>.pro` | `rv.data.Presentation` | `presentation.proto` |
-| `Playlists/Library`, `Playlists/Media` | `rv.data.PlaylistDocument` | `propresenter.proto` |
+| `Playlists/Library`, `Playlists/Media`, `Playlists/Audio` | `rv.data.PlaylistDocument` | `propresenter.proto` |
 | `Themes/<theme>/Theme` | `rv.data.Template.Document` | `template.proto` |
 | `Configuration/Workspace` (screens, looks) | `rv.data.ProPresenterWorkspace` | `proworkspace.proto` |
 | `Configuration/Stage` | `rv.data.Stage.Document` | `stage.proto` |
@@ -149,6 +149,13 @@ protoc -I $P --decode rv.data.Presentation $P/presentation.proto < "Some Song.pr
 | `Configuration/Timers` | `rv.data.TimersDocument` | `timers.proto` |
 | `Configuration/Macros` | `rv.data.MacrosDocument` | `macros.proto` |
 | `Configuration/Groups` | `rv.data.ProGroupsDocument` | `groups.proto` |
+| `Configuration/KeyMappings` | `rv.data.KeyMappingDocument` | `keymapping.proto` |
+| `Configuration/Labels` | `rv.data.ProLabelsDocument` | `labels.proto` |
+| `Configuration/ClearGroups` | `rv.data.ClearGroupsDocument` | `clearGroups.proto` |
+| `Configuration/Messages` | `rv.data.MessageDocument` | `messages.proto` |
+| `Configuration/Calendar` | `rv.data.Calendar` | `calendar.proto` |
+| `Configuration/CCLI` | `rv.data.CCLIDocument` | `ccli.proto` |
+| `Configuration/CommunicationDevices` | not protobuf: JSON (see `src/communications.h`) | |
 
 Text in a slide is RTF inside the file, with more beside it (capitals, chords);
 `src/proconvert.h` says how it is read.

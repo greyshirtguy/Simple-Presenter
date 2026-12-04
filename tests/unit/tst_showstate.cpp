@@ -172,7 +172,7 @@ Presentation plainSong(int count = 4)
 
 // A workspace with two collections of props (the second showing one at a time), a few
 // macros, two stage layouts, and three clear groups: one as ProPresenter starts a
-// workspace with, of all its layers; one of the props and layers this app has not; and
+// workspace with, of all its layers; one of the audio, the messages and the props; and
 // one of nothing.
 Workspace workspace()
 {

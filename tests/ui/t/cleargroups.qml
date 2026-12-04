@@ -2,8 +2,8 @@ import QtQuick
 import SimplePresenterApp
 import "lib.js" as Lib
 
-// Clear groups: the buttons under the clears of the layers (one for each group that is not kept out of sight, with
-// its picture, its tint and, where there is room, its name), what a click on one and F1 clear, the window the groups
+// Clear groups: the buttons in a column beside the clears of the layers (one for each group that is not kept out of
+// sight, with its picture and its tint), what a click on one and F1 clear, the window the groups
 // are set up in (the layers, the picture, the tint, the button, a new group, the order, removing one), and a group's
 // button dragged onto a slide. The workspace is given a file of four groups as ProPresenter writes them (run.py,
 // prepare_cleargroups); what the files then hold is looked at when the test is over, by after_cleargroups.

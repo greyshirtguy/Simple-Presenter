@@ -11,7 +11,9 @@ class QTextDocument;
 
 // How styled text is laid out, in one place, so that what is drawn on a slide and what a
 // text editor laid over it believes about where every character is are the same thing.
-// Everything is in slide units.
+// Everything is in slide units. One exception: justified text is drawn on the slide as
+// if aligned left, unstretched, while the editor's document is given the justified
+// alignment, so in a justified paragraph the two place characters differently.
 
 // The font a run is drawn in.
 QFont fontFor(const TextRun &run);

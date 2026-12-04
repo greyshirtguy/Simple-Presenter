@@ -61,8 +61,8 @@ panel that lets them show through. More digits go on with it, Enter takes the sl
 with that number live, as a click on it would, and the panel fades away. A number left
 for a second without a key goes away by itself, with nothing done.
 
-That much is as it was asked for. The rest is this app's own, and a guess at what is
-wanted: Esc gives a number up at once, and Backspace takes its last digit off; any other
+That much is as it was asked for. The rest is this app's own, and was agreed to when
+it was made: Esc gives a number up at once, and Backspace takes its last digit off; any other
 key (an arrow, say) gives it up and then does what it always does; a number no slide
 has, or one of more than four digits, does nothing; and a digit that is a group's hotkey
 stays that hotkey and does not begin a number, though it is a digit like any other once

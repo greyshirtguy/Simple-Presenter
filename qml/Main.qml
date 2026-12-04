@@ -228,13 +228,14 @@ Window {
     // screens' transitions again
     readonly property string transitionShader: transitionCatalogue.shaderUrl(transition)
     // The media bin's own transition, chosen with the same controls at the bin's foot:
-    // what media played from the bin, or by an action, comes in by on the media layer.
-    // The one above is the slides', for the slide layer. ProPresenter keeps the two apart
-    // as well (its media bin's is at its bottom left), which the maintainer asked for
-    // here (2026-11-08). Media that a slide brings with it comes in with the slide, by
-    // the slide's transition, the two layers changing as one (a GUESS at ProPresenter,
-    // where a slide and its background change together). Kept in the app's settings
-    // beside the slides' one.
+    // what all media comes in by on the media layer, played from the bin, by an action,
+    // or brought by a slide's cue. The one above is the slides', for the slide layer.
+    // ProPresenter keeps the two apart as well (its media bin's is at its bottom left),
+    // which the maintainer asked for here (2026-11-08). Media a slide brings came in by
+    // the slide's transition until 0.129, when the maintainer said the media transition
+    // is for that media too; the slide still waits for its media's first picture, so the
+    // two begin together, each by its own transition. Kept in the app's settings beside
+    // the slides' one.
     property int mediaTransitionIndex: 1
     property var mediaTransitionChoices: ({})
     readonly property var mediaTransition: transitions[mediaTransitionIndex]
