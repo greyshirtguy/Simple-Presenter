@@ -1,0 +1,44 @@
+#pragma clang diagnostic ignored "-Wmissing-prototypes"
+
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct buf
+{
+    float4x4 qt_Matrix;
+    float qt_Opacity;
+    float progress;
+    float2 direction;
+};
+
+struct main0_out
+{
+    float4 fragColor [[color(0)]];
+};
+
+struct main0_in
+{
+    float2 qt_TexCoord0 [[user(locn0)]];
+};
+
+static inline __attribute__((always_inline))
+float4 picture(texture2d<float> tex, sampler texSmplr, thread const float2& uv)
+{
+    float2 pixel = fast::max(fwidth(uv), float2(9.9999999747524270787835121154785e-07));
+    float2 cover = fast::clamp((uv / pixel) + float2(0.5), float2(0.0), float2(1.0)) * fast::clamp(((float2(1.0) - uv) / pixel) + float2(0.5), float2(0.0), float2(1.0));
+    return tex.sample(texSmplr, fast::clamp(uv, float2(0.0), float2(1.0))) * (cover.x * cover.y);
+}
+
+fragment main0_out main0(main0_in in [[stage_in]], constant buf& _74 [[buffer(0)]], texture2d<float> fromTex [[texture(0)]], texture2d<float> toTex [[texture(1)]], sampler fromTexSmplr [[sampler(0)]], sampler toTexSmplr [[sampler(1)]])
+{
+    main0_out out = {};
+    float2 param = in.qt_TexCoord0 - (_74.direction * _74.progress);
+    float4 going = picture(fromTex, fromTexSmplr, param);
+    float2 param_1 = in.qt_TexCoord0 + (_74.direction * (1.0 - _74.progress));
+    float4 coming = picture(toTex, toTexSmplr, param_1);
+    out.fragColor = (going + coming) * _74.qt_Opacity;
+    return out;
+}
+
