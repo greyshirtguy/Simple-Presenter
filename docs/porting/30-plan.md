@@ -13,7 +13,8 @@ The maintainer can start a session on the Mac or on Windows with this, changing 
 platform's name:
 
 > Read `AGENTS.md`, then `docs/porting/README.md` and the pages it says to read first
-> for the Mac and iPad apps [or: the Windows app]. You are building that app natively,
+> for the Mac and iPad apps [or: the Windows app], `33-working-with-the-maintainer.md`
+> among them. You are building that app natively,
 > in this repository, under `apple/` [or `windows/`]. Keep `apple/NOTES.md` [or
 > `windows/NOTES.md`] as you go. Start at step 0 of `docs/porting/30-plan.md`, and ask
 > me the questions of `docs/porting/32-open-questions.md` that block the step you are

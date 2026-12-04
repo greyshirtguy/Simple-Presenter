@@ -272,7 +272,9 @@ R33a).
 - **R35** `clearToLogo(workspace)` (F12; a clear action of layer 6) [Pro: the key, the
   action, and that the logo is a setting of the computer, not of a workspace. GUESSES,
   ours: that it clears the audio as Clear All does, and that the logo is shown as
-  media is]. Order: Note; clearSlide; clearMedia unless the logo is already up
+  media is; the second the maintainer accepted as the app's choice on 2026-11-13
+  ("logo on media layer is great"), though ProPresenter's own was never looked at].
+  Order: Note; clearSlide; clearMedia unless the logo is already up
   (`logo && hasMedia && media.path == workspace.logo.path`); clearVideoInput;
   clearAnnouncements; clearProps; clearMessages; clearMusic; clearSounds. Already up:
   stop there. No logo set: a Note. File missing: a Problem. Otherwise the logo goes

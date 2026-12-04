@@ -32,6 +32,10 @@ vibe coding can do in the hands of a hobby programmer, not a product for use.
    on the Mac and Windows from the start.
 5. [30-plan.md](30-plan.md): the order to build in, and a first message to start a session
    with.
+6. [33-working-with-the-maintainer.md](33-working-with-the-maintainer.md): how the
+   maintainer works and what they want, their taste, the decisions they made and why,
+   what they turned down, and the mistakes the Linux session learned from. It comes from
+   that session's own notes, which are not in the repository.
 
 Then the part pages as the plan reaches them.
 
