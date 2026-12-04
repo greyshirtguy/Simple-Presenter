@@ -68,8 +68,8 @@ On the Mac (Terminal), with the drive at `/Volumes/USB`:
 ```sh
 cd <the clone>/tests/ui
 tar -xzf /Volumes/USB/sp-fixtures.tgz      # makes tests/ui/fixtures, which git ignores
-mkdir -p ~/SimplePresenterWorkspaces
-cd ~/SimplePresenterWorkspaces
+mkdir -p ~/Documents/SimplePresenter/WorkSpaces
+cd ~/Documents/SimplePresenter/WorkSpaces
 tar -xzf /Volumes/USB/sp-demo.tgz           # makes Demo
 ```
 
@@ -83,10 +83,10 @@ cd $HOME\Documents\SimplePresenter\WorkSpaces
 tar -xzf E:\sp-demo.tgz
 ```
 
-A file server or AirDrop does as well as a USB drive. The Mac's sandboxed app will want
-its workspaces in its own container or in a folder the person picks
-([20-apple.md](20-apple.md), section 8): pick the unpacked `Demo` folder the first time.
-On the iPad, copy `Demo` into the app's folder in the Files app.
+A file server or AirDrop does as well as a USB drive. The Mac app keeps its workspaces
+in `~/Documents/SimplePresenter/WorkSpaces` as on Linux ([20-apple.md](20-apple.md),
+section 8): unpack `Demo` there. For the iPad app in the simulator, drag the folder into
+the simulator's Files app, or copy it into the app's container.
 
 ### Rules for these copies, on every machine
 

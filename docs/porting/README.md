@@ -10,10 +10,12 @@ decisions. Nothing of either new app existed when they were written.
 
 The maintainer decided, that day: native apps on all three (Swift with AppKit, UIKit,
 SwiftUI and Metal on Apple; C# with WinUI 3 and Direct3D 11 on Windows), no Qt; "best
-native UI frameworks for best performance first (and look-alike UI second)"; the App
-Store's rules kept from the start on Apple; the app's own copies of workspaces, never
-ProPresenter's live folder; and an iPad app that runs a show itself, with a simpler
-interface and only Quick Edit for editing.
+native UI frameworks for best performance first (and look-alike UI second)"; the Mac
+and Windows apps handed out by download, the iPad app kept fit for the App Store; the
+newest systems only (macOS 26, the current iPadOS but one, Windows 11); the app's own
+copies of workspaces, never ProPresenter's live folder, with ProPresenter 22's new
+workspaces to be read in place later; and an iPad app that runs a show itself, with a
+simpler interface and only Quick Edit for editing.
 
 Like the app itself, these pages and the apps made from them are an example of what
 vibe coding can do in the hands of a hobby programmer, not a product for use.
@@ -25,7 +27,9 @@ vibe coding can do in the hands of a hobby programmer, not a product for use.
 3. [02-the-shape-of-a-port.md](02-the-shape-of-a-port.md): the rules and the pieces every
    port has.
 4. Your platform's page: [20-apple.md](20-apple.md) (the Mac, and the core it shares with
-   the iPad), [21-ipad.md](21-ipad.md), [22-windows.md](22-windows.md).
+   the iPad), [21-ipad.md](21-ipad.md), [22-windows.md](22-windows.md); and
+   [23-pro22-workspaces.md](23-pro22-workspaces.md), which shapes how a workspace is read
+   on the Mac and Windows from the start.
 5. [30-plan.md](30-plan.md): the order to build in, and a first message to start a session
    with.
 
@@ -70,6 +74,25 @@ and on the iPad; building it on Windows; the tests that hold it; open questions.
   HLSL, made by Qt's own tool, as a starting point.
 
 ## Keeping these pages true
+
+**Decisions made after the part pages were written** (2026-12-04, the same evening), which
+win over what a part page says:
+
+- The Mac app is handed out by download and is **not sandboxed**; only the iPad app is
+  kept fit for the App Store. Where a part page's Apple section speaks of the sandbox,
+  the App Store, security-scoped bookmarks or keeping FFmpeg out, it now holds for the
+  iPad alone. The Mac may use FFmpeg as a fall-back player, DeckLink, NDI inside the
+  app, ProPresenter's own button pictures, a second process, and paths as on Linux.
+- **NDI's library may go inside every port's package**, under NDI's licence.
+- **The iPad app's button pictures are drawn for it**, recognisable but not
+  ProPresenter's own.
+- **Where the Linux app has made a choice, follow it.** Where a part page recommends
+  doing otherwise (Part 03's pictures in place of live thumbnails, for one), the Linux
+  app's behaviour is what the operator should see; how it is drawn is the port's own.
+- Dependencies that make sense are agreed to; each session chooses and records them.
+- The Windows app goes out unsigned for now.
+- macOS 26 and the current iPadOS but one are the oldest systems.
+- [32-open-questions.md](32-open-questions.md) has the whole of it.
 
 The Linux app goes on changing. A page here describes it as it was at 0.145. Where the
 code and a page disagree, the code is right about what the Linux app does, and the page

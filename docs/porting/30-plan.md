@@ -87,6 +87,10 @@ alone; then the editor, reflow, arrangements, themes), [Part 02](parts/02-text.m
 Text panel, [Part 14](parts/14-chords-and-bibles.md)'s chord editors (read the
 maintainer's `Pro7ChordEditor` repository first), [Part 15](parts/15-imports-and-exports.md).
 
+**ProPresenter 22's workspaces** ([23-pro22-workspaces.md](23-pro22-workspaces.md)) are
+not a step yet: build steps 1 to 4 so that a second, read-only kind of workspace can be
+added behind the same interface, and explore it only when the maintainer says to.
+
 **10. The remainder.** [Part 11](parts/11-video-inputs-and-capture.md) (cameras, streaming,
 recording), [Part 12](parts/12-timeline-and-timecode.md) (the timeline, timecode),
 DeckLink from [Part 09](parts/09-screens-and-outputs.md), export to PowerPoint.

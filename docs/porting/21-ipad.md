@@ -14,7 +14,12 @@ find in `apple/NOTES.md`.
 
 Decided by the maintainer (2026-12-04): the iPad app **runs a show itself**. It is not a
 remote for another computer. In their words it is "okay to simplify the UI and features
-on iPadOS - esp in the editor abilities". Its first form:
+on iPadOS - esp in the editor abilities". It is kept fit for the App Store
+([20-apple.md](20-apple.md), section 11), needs the current iPadOS but one, and is to
+be quick on an iPad Air with the M2 and on the iPad (10th generation, A14), the oldest
+the maintainer would use. The maintainer has no iPad yet: for now it is built and run
+in Xcode's simulator, so frame timing and external screens wait for a real one. Its
+first form:
 
 - opens a workspace: a folder in the app's own storage, or one picked through the Files
   app (iCloud Drive, a USB drive, a file server), and can import ProPresenter's folder
@@ -47,9 +52,10 @@ iPad's show (Part 17); MIDI in through CoreMIDI, which costs little.
 ## 2. The external screen, and the stage
 
 An iPad has one external display at most, and the app sees HDMI and AirPlay the same
-way. Since iPadOS 16 an iPad with an M-series chip can also extend its desktop to that
-display under Stage Manager; the app must work whether that is on or off (to check how
-each looks to the app).
+way. An iPad with an M-series chip (the M2 Air) can also extend its desktop to that
+display under Stage Manager; the iPad (10th generation) cannot, and gives the app the
+external display as a screen of its own. The app must work both ways (to check how each
+looks to the app).
 
 - **The audience screen goes to the external display** as a scene of its own: a
   `UIWindowScene` of the non-interactive external display role
@@ -64,8 +70,8 @@ each looks to the app).
 - **AirPlay** has its own latency, around a fraction of a second, and drops frames
   under load. Say so in the guide; it is fine for words and poor for video.
 - **NDI** is the second road out, and the only way to a stage screen apart from the
-  iPad itself. See [20-apple.md](20-apple.md), section 11: in an App Store app NDI's
-  library has to be inside the app, which needs the maintainer's decision.
+  iPad itself. NDI's library goes inside the app, under NDI's licence
+  ([20-apple.md](20-apple.md), section 11).
 - **The stage screen** therefore goes, in this order of preference: over NDI; or as a
   view in the operator's own screen (the stage layout drawn small, beside the grid);
   or nowhere. Part 10 has the layouts.
@@ -106,7 +112,9 @@ A suggestion, to be shown to the maintainer before it is built:
 ```
 
 - **The bar of clears** sits at the foot, always in reach of a thumb, with
-  ProPresenter's own pictures (Part 18). Previous and next as large buttons.
+  pictures drawn for the iPad app that someone who knows ProPresenter recognises, not
+  ProPresenter's own ([20-apple.md](20-apple.md), section 11). Previous and next as
+  large buttons.
 - **The grid** is a `UICollectionView` with a compositional layout, cells that are
   pictures made off the main thread (Part 03), drag to reorder only where Quick Edit is
   open. Tap shows a slide; long press opens its menu (Quick Edit, disable, label);
@@ -135,7 +143,8 @@ A suggestion, to be shown to the maintainer before it is built:
   found by the rules Part 01 has for a workspace moved between computers. Say clearly
   which media are missing before the show, not during it.
 - **Video.** AVFoundation as on the Mac, with the same limits (no WebM or MKV). A
-  4K HEVC video is fine on an M-series iPad; on an older one, to check.
+  4K HEVC video is fine on an M2 iPad Air; on the iPad (10th generation, A14), the
+  oldest the maintainer means to use, to check.
 - **Sound.** `AVAudioSession` decides the device: the iPad's speaker, headphones, a USB
   interface, or the HDMI or AirPlay display's sound. The app does not pick a device
   freely, and many-channel routing (Part 08) is only possible on a USB interface that

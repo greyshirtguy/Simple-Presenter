@@ -4,7 +4,8 @@
 
 This page is for the session that builds the Mac app and the iPad app. It says what each
 job of the Linux app becomes on Apple's platforms, how the code should be laid out so that
-the two apps share one core, and what the App Store asks of it. The iPad's own page
+the two apps share one core, how each is handed out (the Mac app by download, the iPad
+app through the App Store), and what that asks of each. The iPad's own page
 ([21-ipad.md](21-ipad.md)) has what is different there. Read
 [02-the-shape-of-a-port.md](02-the-shape-of-a-port.md) first: this page fills that shape
 in.
@@ -19,10 +20,34 @@ Decided by the maintainer (2026-12-04):
 
 - Swift, native frameworks, no Qt. One core shared by the Mac app and the iPad app.
 - "Best native UI frameworks for best performance first (and look-alike UI second)."
-- The App Store's rules are kept from the start (section 11), so that a build can be
-  sent there. A signed and notarized build for download beside it is not ruled out.
+- **The Mac app is handed out by download, not through the App Store, and is not
+  sandboxed.** That frees it: FFmpeg as a fall-back player, DeckLink, NDI inside the
+  app, ProPresenter's own pictures on the buttons, workspaces in
+  `~/Documents/SimplePresenter/WorkSpaces` as on Linux, media found by the paths the
+  files hold, a second process where one helps, MCP over standard input and output.
+- **The iPad app is kept fit for the App Store** (section 11). It may carry NDI's
+  library inside it under NDI's licence, which the maintainer has read as allowing
+  that. Its button pictures are drawn for it, recognisable to someone who knows
+  ProPresenter, not taken from ProPresenter's own (section 11).
+- **Newest systems only.** The Mac app needs **macOS 26** at least: SwiftUI has grown
+  fast and the maintainer would sooner have its newer forms than support old ones (go
+  down to macOS 15 only if 26 brings nothing that is used). The iPad app needs the
+  **current iPadOS but one**: iPadOS 26, if iPadOS 27 is the current one when the work
+  starts (to check). The oldest iPads to be quick on are an iPad Air with the M2 and
+  the iPad (10th generation, A14). For now the iPad app runs in Xcode's simulator; the
+  maintainer has no iPad yet.
 - Workspaces are the app's own copies, as on Linux. ProPresenter's live folder is only
-  ever read, by an import that copies from it.
+  ever read, by an import that copies from it. ProPresenter 22's new kind of workspace
+  is the exception, read in place: [23-pro22-workspaces.md](23-pro22-workspaces.md).
+- **Where the Linux app has made a choice, follow it.** The maintainer, 2026-12-04: "I
+  trust choices landed in linux version - we used it a lot". So, for instance, a
+  slide's thumbnail is the slide drawn small, timers and clocks in it ticking, as on
+  Linux; how it is drawn is the port's own business.
+- A setting ProPresenter has a place for is kept there, so that ProPresenter reads it
+  too; what the Linux app keeps in its own settings by choice (which stage layout a
+  screen shows, among others) stays in the app's own settings in the ports as well.
+- **Dependencies that make sense are agreed to** (the maintainer, who leaves the choice
+  to the session): say in `apple/NOTES.md` what each is, its licence and why.
 - The Mac it is built on is a Mac Studio with an M1 Max and 32 GB. That is a fast
   machine, so it is not the test of "quick": see section 10.
 
@@ -37,12 +62,11 @@ Recommended here, and open to the maintainer's word:
   into pictures, once, off the main thread. **AVFoundation** plays video and
   **VideoToolbox** decodes and encodes it. **AVAudioEngine** mixes sound.
   **Network.framework** serves the API. **CoreMIDI** does MIDI.
-- **Oldest systems the design needs: macOS 14 and iPadOS 17** (for a display link tied to
-  a screen, `CAMetalDisplayLink`, and external cameras on the iPad). Choose the
-  deployment target with the maintainer; nothing here needs anything newer.
-- **One dependency only: SwiftProtobuf** (Apache 2.0), which Apple maintains. Everything
-  else is a system framework or code of the app's own. NDI's SDK is the one exception
-  and has a question hanging over it (section 11).
+- **Few dependencies:** SwiftProtobuf (Apache 2.0, maintained by Apple) for both apps;
+  on the Mac, FFmpeg's libraries as a fall-back player (section 6); NDI's library in
+  both apps, under NDI's licence; for ProPresenter 22's workspaces, SQLite (part of the
+  system) and a reader of Loro documents ([23-pro22-workspaces.md](23-pro22-workspaces.md)).
+  Everything else is a system framework or code of the app's own.
 
 ## 2. How the code is laid out
 
@@ -113,7 +137,7 @@ audience sees.
 | Displays coming and going | Qt's screen signals | `NSApplication.didChangeScreenParametersNotification`, and `CGDisplayRegisterReconfigurationCallback` for the ids that last | known |
 | Keeping the screens awake | a D-Bus call to the desktop | `ProcessInfo.beginActivity` with `.idleDisplaySleepDisabled` (or an `IOPMAssertion`) | known |
 | NDI out | NDI's library found when the app runs, frames read back from the GPU | NDI's SDK for Apple, frames read from the Metal texture through its `IOSurface` or a blit to a shared buffer | see section 11 for the licence |
-| DeckLink out | Blackmagic's API from C++ | the same C++ API from an Objective-C++ file in `Mac/`; none on the iPad | to check under the sandbox |
+| DeckLink out | Blackmagic's API from C++ | the same C++ API from an Objective-C++ file in `Mac/`; none on the iPad | known; Part 09 has which interface versions to ask for |
 | MIDI | ALSA's sequencer | CoreMIDI (`MIDIClient`, `MIDIInputPort`, the newer event-list calls) | known |
 | The API's server | the app's own HTTP over `QTcpServer` | the app's own HTTP over `NWListener` and `NWConnection` | known |
 | The Remote app's WebSocket | the app's own, with AES-256 in CTR mode from OpenSSL | `NWProtocolWebSocket`, or the app's own framing as on Linux; AES in CTR mode from CommonCrypto (`CCCryptorCreateWithMode`, `kCCModeCTR`) | to check; CryptoKit has no CTR |
@@ -250,11 +274,15 @@ Part 07 has the rules and the measurements.
   item's end notification; try which loops without a held frame (to check). The Linux
   app's rules for what happens at the end of a video are in Part 07.
 - **What AVFoundation will not play.** VP9 in WebM and anything in Matroska (`.mkv`)
-  are not played by AVFoundation. The Linux tests have one of each. FFmpeg would play
-  them, but it is LGPL or GPL code and section 11 keeps it out of an App Store build.
-  So: say plainly to the operator that the file is of a kind this Mac cannot play,
-  in the media bin and in the log, and never put a black rectangle on the audience's
-  screen without a word. ProRes, H.264 and HEVC in `.mov` and `.mp4` are the common
+  are not played by AVFoundation. The Linux tests have one of each. **On the Mac**,
+  FFmpeg plays them: its libraries (built as LGPL, without its GPL parts, and linked
+  as separate dylibs inside the app bundle), decoding with VideoToolbox through
+  FFmpeg's own `videotoolbox` hardware decoder, frames handed to the same texture path
+  as AVFoundation's, behind one player interface. AVFoundation stays first for what it
+  plays, since it is the system's and costs least. **On the iPad**, kept fit for the
+  App Store, there is no FFmpeg: say plainly to the operator that the file is of a kind
+  this iPad cannot play, in the media bin and in the log, and never put a black
+  rectangle on the audience's screen without a word. ProRes, H.264 and HEVC in `.mov` and `.mp4` are the common
   case in a church's media and play natively, ProRes included, which Linux decodes in
   software.
 - **Alpha.** HEVC with alpha and ProRes 4444 carry an alpha channel that AVFoundation
@@ -281,26 +309,25 @@ device:
 - let go of the engine before the app ends. The Linux app's crash at the program's
   ending was Qt's alone, but the lesson is general.
 
-## 8. Files, and the sandbox
+## 8. Files
 
-- **Where workspaces live.** Under the sandbox the app's own Documents folder is inside
-  its container. So the Mac app keeps its workspaces in
-  `~/Library/Containers/<bundle id>/Data/Documents/WorkSpaces`, which the person
-  reaches through the app ("Show in Finder"), and can also work on a folder the person
-  picks anywhere, remembered by a security-scoped bookmark
-  (`URL.bookmarkData(options: .withSecurityScope)`, and
-  `startAccessingSecurityScopedResource` each time it is opened). Offer both; default
-  to the app's own folder.
-- **Import from ProPresenter.** The person picks ProPresenter's folder in an open
-  panel (the sandbox allows what the person picks); the app copies it into a new
-  workspace and never writes to the folder it was copied from. To be found out on the
-  Mac: where ProPresenter keeps its folder by default and where it records a moved one,
-  so that the open panel can start in the right place.
-- **Media that a file points at.** A presentation names its media by a path. On a Mac
-  those paths are in their native form, but a sandboxed app cannot open a path the
-  person did not pick. Media inside the workspace's own folder is covered by the
-  workspace's bookmark. Media elsewhere is not: say so, and offer to copy it in
-  (Part 01 has how the Linux app resolves a path).
+The Mac app is not sandboxed; the iPad app is (its page, section 4, has how it reaches
+files).
+
+- **Where workspaces live, on the Mac:** `~/Documents/SimplePresenter/WorkSpaces`, each
+  a folder, as on Linux, with the logs beside them in `~/Documents/SimplePresenter/Logs`.
+  The app's own settings in `UserDefaults`; copies of files as they were before an
+  edit, imported Bibles and caches under `~/Library/Application Support/SimplePresenter`
+  and `~/Library/Caches/SimplePresenter`.
+- **Import from ProPresenter.** The person picks ProPresenter's folder; the app copies
+  it into a new workspace and never writes to the folder it was copied from. To be
+  found out on the Mac: where ProPresenter keeps its folder by default and where it
+  records a moved one, so that the open panel can start in the right place.
+- **Media that a file points at.** A presentation names its media by a path, which on a
+  Mac is in its native form, so most of it is found where the file says. Part 01 has
+  how the Linux app finds a file that has moved, and its warning: on a Mac that also
+  has ProPresenter, an address in a file can lead into ProPresenter's own folder. Read
+  media from there if need be; never write there.
 - **Writing a file** is as on Linux: the whole file parsed, the fields changed, the
   whole written to a temporary file beside it and moved into its place
   (`FileManager.replaceItemAt`), with the copy of the file as it was kept in
@@ -326,6 +353,7 @@ so make a Mac app that a Mac user finds ordinary:
 - inspectors, settings, the show controls' tabs and the sheets in SwiftUI, hosted in
   `NSHostingView`;
 - dark by default, as ProPresenter is, with ProPresenter's own pictures on the buttons
+  (the iPad app has a set drawn for it: section 11)
   (Part 18 has where they come from and the question about them);
 - the editor's canvas is the Metal renderer with AppKit drawing the grips over it.
 
@@ -358,56 +386,74 @@ In Swift, the things that cost in a hot path are reference counting on objects p
 about, existential types (`any`), bridging to Objective-C collections, and work that
 hops to an actor and back. Per-frame code should touch structs and plain buffers.
 
-## 11. The App Store
+## 11. Handing the apps out
 
-The maintainer chose to keep the App Store's rules from the start. What that means in
-practice, as far as it can be said from here; each line is **to check** against the
-current review guidelines, which change:
+### The Mac app: by download
 
-- **The sandbox** (`com.apple.security.app-sandbox`) with only the entitlements used:
-  files the person picks, read and write, and app-scoped bookmarks; network client and
-  network server (the API); audio input (timecode); camera (video inputs); USB or
-  others only if a feature needs them.
-- **No code fetched at run time.** The Linux app fetches NDI's library when the person
-  asks. An App Store app cannot. See the next point.
-- **NDI needs the maintainer's decision.** In an App Store app NDI's library has to be
-  inside the app. The repository's rule is that NDI's library and SDK are never added
-  to the repository or to a package. Both cannot hold. The ways out are the
-  maintainer's to choose: an App Store build without NDI; NDI's library taken from the
-  developer's own machine at build time, never from the repository, and shipped inside
-  the app under NDI's licence for that (its terms for apps and for the App Store are
-  to be read first); or NDI only in the build for direct download. Build NDI behind
-  one switch so that any of the three is a setting. On the iPad NDI is the second
-  screen the maintainer most wants, so this matters there most.
-- **DeckLink** talks to Blackmagic's driver through a framework installed outside the
-  app. Whether a sandboxed app may load it is to check. If not, DeckLink is in the
-  direct-download build only.
-- **No FFmpeg** or other GPL or LGPL code linked in. Everything of video and sound is
-  the system's.
+Decided by the maintainer, 2026-12-04: no App Store for the Mac, so no sandbox.
+
+- A zipped `.app` (or a disk image) on the GitHub release, as the Linux package is.
+  Unsigned to begin with: an Apple-silicon Mac runs only signed code, so the build is
+  at least signed ad hoc (Xcode does this), and a person opening a downloaded unsigned
+  app has to allow it in System Settings, Privacy & Security, once. The page that
+  offers it should say so plainly. The maintainer has an Apple developer account, so
+  signing with a Developer ID and notarizing is open to them later, which ends that
+  step for the person.
+- The hardened runtime, if the app is notarized later, needs entitlements for what
+  loads code from elsewhere (NDI's and FFmpeg's libraries inside the bundle are
+  signed with it; Blackmagic's framework is outside it: to check whether that needs
+  `com.apple.security.cs.disable-library-validation`).
+- Usage strings in `Info.plist` for the microphone (timecode), the camera (video
+  inputs) and the local network (the API, the Remote, NDI), which macOS asks the
+  person about the first time.
+- NDI's library and FFmpeg's go inside the bundle (`Contents/Frameworks`), with their
+  licence texts in the app's About and in the release. NDI's SDK itself is never in
+  the repository: the build takes the library from the developer's own installation
+  of NDI's SDK.
+- DeckLink needs Blackmagic's Desktop Video installed; the app looks for its framework
+  when it runs and says plainly when it is not there.
+- MCP's standard-input form (`--mcp` on Linux) works as on Linux: the same program
+  started by an AI model's program.
+- ProPresenter's own pictures on the buttons, from the icon pack as on Linux.
+
+### The iPad app: fit for the App Store
+
+Decided by the maintainer, 2026-12-04: the iPad app is kept fit for the App Store.
+Each line here is **to check** against the current review guidelines, which change:
+
+- **The sandbox** is the iPad's only way; the app reaches files through its own
+  container and the Files app ([21-ipad.md](21-ipad.md), section 4).
+- **No code fetched at run time, nothing GPL or LGPL linked in.** So no FFmpeg; video
+  is AVFoundation's alone.
+- **NDI's library inside the app**, under NDI's licence, which the maintainer has read
+  as allowing that (read its current terms for apps sold or given through the App
+  Store, and its rules on naming and showing NDI, before the first build that goes
+  out). NDI's SDK itself is never in the repository: the build takes the library from
+  the developer's installation.
+- **The pictures on the buttons are drawn for the iPad app**: not ProPresenter's own,
+  but recognisable to someone who knows ProPresenter (the same ideas: a clear's
+  eraser, the layers, a stage, a timer), drawn as one family in the system's manner,
+  or SF Symbols where one says the same thing. The maintainer's words: "we would need
+  custom made versions that are familiar/recognisable".
+- **Names.** The app must not look as if it were Renewed Vision's. "ProPresenter" may
+  describe what files the app opens; it should not be in the app's name, icon or
+  keywords.
 - **A privacy manifest** (`PrivacyInfo.xcprivacy`) naming the reasons for the system
   calls that need one (file timestamps, `UserDefaults`, free disk space, the uptime
   clock), and no data collected. Usage strings for the local network (with the
-  Bonjour service types the app announces), the microphone and the camera.
+  Bonjour service types the app announces: Part 17), the camera if inputs come.
 - **Encryption.** The Remote app's protocol uses AES and the app talks HTTPS to
   api.bible. The export question in App Store Connect is the maintainer's to answer.
-- **Names and pictures.** The app must not look as if it were Renewed Vision's.
-  "ProPresenter" may describe what files the app opens; it should not be in the app's
-  name, icon or keywords. The pictures on the buttons are ProPresenter's own, from an
-  icon pack: whether those may go in an App Store app is a question for the
-  maintainer (Part 18 and [32-open-questions.md](32-open-questions.md)).
 - **The api.bible key** is taken at build time from a file git ignores, as on Linux; a
   build without one has no api.bible. A key is never in the repository.
 - **What the store listing says** is the maintainer's. The project's own words hold
   there as everywhere: say plainly what it does; never promise help; never call it a
   product or suggest it is fit to be relied on. The store asks for a support address;
   a page that says honestly that there is no support is an address.
-- **The stdio form of MCP** (`--mcp` on Linux) is a second mode of the same program
-  started by another program. Under the sandbox that is to check; the HTTP form at
-  `/mcp` needs nothing special. The iPad has only the HTTP form.
+- The HTTP form of MCP works; there is no standard-input form on the iPad.
 
-A build for direct download, signed with a Developer ID and notarized, can have what
-the store does not allow (DeckLink, perhaps NDI). Keep the differences to a handful of
-build settings and say in the About panel which build it is.
+Keep what differs between the two apps to a handful of build settings in the shared
+core (FFmpeg, DeckLink, the picture set), and say in each app's About which it is.
 
 ## 12. What to build first
 

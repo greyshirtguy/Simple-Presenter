@@ -78,9 +78,15 @@ however well it works.
    at the property that is meant to bring it about.
 9. **What moves, moves by the screen's own frames**, not by the UI kit's animations
    ([Part 06](parts/06-transitions-builds-frameclock.md)).
-10. **No new dependency without the maintainer's agreement.** NDI's library and SDK, and
-    Blackmagic's, are never added to the repository; only the headers their licences
-    allow. No api.bible key is ever in the repository.
+10. **Dependencies:** the maintainer agreed (2026-12-04) to those that make sense,
+    leaving the choice to each session, which writes each one, its licence and why in
+    its `NOTES.md`. NDI's SDK and Blackmagic's are never added to the repository; only
+    the headers their licences allow. NDI's library may go inside a port's package,
+    under NDI's licence. No api.bible key is ever in the repository.
+11. **Where the Linux app has made a choice, follow it.** The maintainer: "I trust
+    choices landed in linux version - we used it a lot". A setting ProPresenter has a
+    place for is kept there, so ProPresenter reads it too; what the Linux app keeps in
+    its own settings by choice stays in the app's own settings.
 
 ## The pieces every port has
 
@@ -90,7 +96,7 @@ others.
 | Piece | What it holds | Imports a UI kit? | Parts |
 |---|---|---|---|
 | ProProto | code generated from `third_party/ProPresenter7-Proto/autogen-proto` | no | 01 |
-| ProFiles | a workspace's files read into plain data and changed in place | no | 01, 05, 09, 10, 13, 14, 15 |
+| ProFiles | a workspace read into plain data and changed in place, through one interface with two kinds of workspace behind it: a folder of files, and later ProPresenter 22's database, read only ([23-pro22-workspaces.md](23-pro22-workspaces.md)) | no | 01, 05, 09, 10, 13, 14, 15 |
 | ShowRules | what is live and how it changes; every other plain rule (chords, Bibles, timers, timeline, routing arithmetic, selection, slide numbers) | no | 04, 05, 08, 12, 14 and the rule files of every part |
 | SlideText | RTF in and out, styled text, layout, painting words | the system's text engine only | 02 |
 | SlideRender | the one drawing of a slide: pictures painted once, composition on the GPU, transitions, effects | the system's graphics only | 03, 06, 10 |

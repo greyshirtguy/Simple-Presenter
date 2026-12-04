@@ -97,8 +97,11 @@ when you report what you checked; do not say "the tests pass" and mean a part of
 - A change to what a file holds needs a test that reads a file ProPresenter might have
   written, makes the change, and looks at what else is still there.
 - No new dependency without the maintainer agreeing to it first. NDI's library and its
-  SDK are never added to the repository or to a package (`third_party/ndi/include` holds
-  the few headers its licence allows). Nor are Blackmagic's DeckLink library, or
+  SDK are never added to the repository (`third_party/ndi/include` holds the few headers
+  its licence allows). The Linux package does not carry the library either: the app
+  fetches it at the person's word. The native Mac, iPad and Windows apps
+  (`docs/porting/`) may carry NDI's library inside their packages, under NDI's licence,
+  as the maintainer decided on 2026-12-04. Nor are Blackmagic's DeckLink library, or
   anything of its SDK but the headers in `third_party/decklink/include`: its samples
   are for the use of whoever downloaded them, and none of their code goes here. Nor is a key for api.bible: a build takes one
   from `packaging/api-bible-key.txt`, which git ignores, and a person's own is in their

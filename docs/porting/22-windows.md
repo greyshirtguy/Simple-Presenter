@@ -19,6 +19,22 @@ Decided by the maintainer (2026-12-04):
 - **Direct3D 11** draws every output.
 - "Best native UI frameworks for best performance first (and look-alike UI second)."
 - Workspaces are the app's own copies, as on Linux, never ProPresenter's live folder.
+  ProPresenter 22's new kind of workspace is the exception, read in place:
+  [23-pro22-workspaces.md](23-pro22-workspaces.md).
+- **Handed out by download**, a zip on the GitHub release, **unsigned for now**
+  (signing may be looked at later).
+- **Dependencies that make sense are agreed to**; the maintainer leaves the choice to
+  the session. Section 12 has the ones this page chose; say in `windows/NOTES.md`
+  what each is, its licence and why.
+- **FFmpeg as a fall-back player** is agreed to (section 6), and **NDI's runtime may
+  go inside the package** under NDI's licence.
+- ProPresenter's own pictures on the buttons, from the icon pack, as on Linux.
+- **Where the Linux app has made a choice, follow it** ("I trust choices landed in
+  linux version - we used it a lot"): a slide's thumbnail, for instance, is the slide
+  drawn small with its timers and clocks ticking, as on Linux.
+- A setting ProPresenter has a place for is kept there, so that ProPresenter reads it
+  too; what the Linux app keeps in its own settings by choice stays in the app's own
+  settings here as well.
 - **The machine that must be quick enough** is a NUC with a Core i5-8259U (four cores,
   2018) and Iris Plus 655 graphics, 16 GB, Windows 11; "not too worried if this is a
   little slow". The comfortable machine is a laptop with a Core Ultra 5 226V and Arc
@@ -236,11 +252,11 @@ Part 07 has the rules and the measurements.
   ProRes, which churches' media is often in, is to check. Matroska is patchy. So
   either the app says plainly that this machine cannot play the file (in the media
   bin and in the log, never a black rectangle on the audience's screen without a
-  word), or FFmpeg is added as a second player behind the same interface. FFmpeg is
-  LGPL when built without its GPL parts, and linked as separate DLLs that is in
-  order for an app handed out by download; it is still a new dependency, so it is the
-  maintainer's to agree to before a line is written. Recommended: begin with Media
-  Foundation alone, measure what of the maintainer's media it fails on, then ask.
+  word), or FFmpeg plays it. **FFmpeg is agreed to** as a second player behind the
+  same interface: its libraries built as LGPL (without its GPL parts), shipped as
+  separate DLLs beside the app with their licence text, decoding with D3D11VA into
+  the same Direct3D textures. Media Foundation stays first for what it plays well;
+  FFmpeg takes what it will not, or plays badly.
 - **Alpha.** Video with an alpha channel is to check; it may only be possible through
   FFmpeg.
 - **Sound of a video** goes through the app's mixer, not straight to the system, or it
@@ -370,11 +386,11 @@ read with PerfView or Windows Performance Analyzer; PresentMon for whether frame
 reached the screen when they were meant to; Visual Studio's graphics debugger or
 RenderDoc for what a frame draws.
 
-## 12. Dependencies to put to the maintainer
+## 12. Dependencies
 
-Nothing is added without the maintainer's agreement (AGENTS.md). So that the first week
-is not spent waiting, here is the list this page assumes, for them to say yes or no to
-in one go ([32-open-questions.md](32-open-questions.md) carries it):
+The maintainer agreed, 2026-12-04, to "dependancies that make sense", leaving the
+choice to the session. These are the ones this page chose. Add another only for a clear
+gain, and write it in `windows/NOTES.md` with its licence and why:
 
 | What | For | Licence | Without it |
 |---|---|---|---|
@@ -382,7 +398,8 @@ in one go ([32-open-questions.md](32-open-questions.md) carries it):
 | `Google.Protobuf` and `protoc` | ProPresenter's files | BSD 3-clause | no app |
 | Bindings for Direct3D 11, DXGI, Direct2D, DirectWrite, Media Foundation, WASAPI | drawing, video, sound | MIT: either Microsoft's `CsWin32`, which writes the bindings into the project at build time and adds nothing at run time, or a ready-made library such as `Vortice.Windows` | hand-written COM declarations, a great deal of them |
 | FFmpeg, as separate DLLs | video Media Foundation cannot play; perhaps RTMP | LGPL 2.1 or later when built without GPL parts | such files are refused with a plain word |
-| NDI's runtime | NDI out | NDI's own licence; never in the repository or a package | no NDI |
+| NDI's runtime | NDI out | NDI's own licence: may go inside the package; the SDK is never in the repository | no NDI |
+| `Microsoft.Data.Sqlite` (or SQLite itself) and a Loro reader | ProPresenter 22's workspaces | public domain and MIT ([23-pro22-workspaces.md](23-pro22-workspaces.md)) | no ProPresenter 22 workspaces |
 | Blackmagic's Desktop Video | DeckLink out | Blackmagic's; only what its licence allows is in the repository | no DeckLink |
 
 Recommended: `CsWin32`, for being Microsoft's own, adding nothing to what is shipped,
@@ -392,8 +409,10 @@ and covering every one of those APIs from one source.
 
 There is no store in the plan for Windows. A build is a folder, zipped, on the GitHub
 release: self-contained (the .NET runtime and the Windows App SDK inside it, so that
-nothing has to be installed first), not signed. Windows will warn about an unsigned
-program from the internet, and the page that offers it should say so plainly. The
+nothing has to be installed first), not signed for now (the maintainer, 2026-12-04;
+signing may be looked at later). Windows will warn about an unsigned program from the
+internet, and the page that offers it should say so plainly. NDI's runtime and FFmpeg's
+DLLs go in the folder with their licence texts. The
 project's own words hold here as everywhere: say what it does; never promise help;
 never call it a product or suggest it is fit to be relied on.
 
