@@ -39,6 +39,15 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.146" date="2026-12-08">
+      <description>
+        <p>
+          A presentation's size, as ProPresenter has it: its slides made the size of a
+          screen in the editor's Presentation tab or from a warning sign over them, what
+          is on them moved and sized with them, and their thumbnails in their shape.
+        </p>
+      </description>
+    </release>
     <release version="0.145" date="2026-12-01">
       <description>
         <p>

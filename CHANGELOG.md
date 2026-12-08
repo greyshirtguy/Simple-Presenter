@@ -6,6 +6,33 @@ What each version brought, the newest first. Each version's number leads to its 
 which has the package and the notes written for it at the time. The note at the top of
 the [README](README.md) holds for every one of them: an experiment, not a product for use.
 
+## [0.146](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.146) · 2026-12-08
+
+- A presentation's size, as ProPresenter has it. The editor's tab for the whole
+  presentation, which was Copyright, is now Presentation: it has the size of the slides,
+  typed, or picked under Screen from the audience screens by name, and the copyright
+  details under it. A presentation for a screen of two outputs side by side is made
+  3840 x 1080, and fills it.
+- Where a presentation's size is no audience screen's, a yellow warning sign says so in
+  that tab, and over its slides beside its other buttons, as ProPresenter's help has it.
+  Clicked over the slides, it offers the screens' sizes; picked there, there is no Undo,
+  and picking the old size puts the slides back.
+- Every slide is made the size, and what is on it is moved and sized with it, across and
+  down each by its own measure. The words grow or shrink with the slide's height: made
+  3840 x 1024 from 1920 x 1080 they are 1024/1080 of the size they were, as the
+  maintainer saw ProPresenter do; made 3840 x 1080 they keep their size. That the words
+  go by the height when the width changes too, and that margins, spacing, outlines and
+  shadows are left as they were, are guesses. Only the sizes of the fonts are changed in
+  a text's RTF, so that nothing else of it is written again. In the editor it is one step
+  to undo.
+- The thumbnails of a presentation's slides, over the slides, in the editor's list and in
+  Reflow, are in the slides' shape: 32:9 for 3840 x 1080, where they were always 16:9.
+- A slide's media icons in its thumbnail's corner are side by side where the thumbnail is
+  too low for them to be one over another (32:9 at the smaller sizes, and Table View at
+  its smallest even for 16:9), and no longer hang over the slide's number and label.
+- Pages for building the app again natively on the Mac, the iPad and Windows
+  ([docs/porting](docs/porting/README.md)).
+
 ## [0.145](https://github.com/greyshirtguy/Simple-Presenter/releases/tag/0.145) · 2026-12-01
 
 - A crash as the program ended: the desktop saying that SimplePresenter had crashed just

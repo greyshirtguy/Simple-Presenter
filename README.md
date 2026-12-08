@@ -136,20 +136,20 @@ there is no video in from a DeckLink card or over NDI yet, among much else. See
 
 The latest, newest first. [CHANGELOG.md](CHANGELOG.md) has every version.
 
+- **0.146: A presentation's size.** ProPresenter's presentation size: the editor's tab for the whole presentation is now Presentation, and has the size of its slides, typed or picked from the audience screens by name, above the copyright details. A presentation for a screen of two outputs side by side is made 3840 x 1080 and fills it. Where the size is no audience screen's, a yellow warning sign says so there and over the slides, as ProPresenter's does, and clicked over the slides offers the screens' sizes. What is on each slide is moved and sized across and down, and the words grow or shrink with the height, as ProPresenter was seen to do; the thumbnails take the slides' shape ([Editing](docs/features/editing.md)).
 - **0.145: A crash as the program ended.** Now and then the desktop could say that SimplePresenter had crashed just after it was closed, with the app's log ending "Closed normally": a crash in the program's own ending, after the app had closed and saved all it saves, so nothing was lost by it. It is Qt 6.10's: as a program ends, its sound code takes apart sound that is still playing, and handles notices from the system's sound service with things it needs already destroyed, and either can crash. The app now lets go of its sound device as it begins to quit; and once it has closed it ends the process there and then, so that the part of a program's ending in which Qt crashed is not run. Seen once, on a second computer, and not yet tried there ([the known problems](docs/agent-playbook.md)).
 - **0.144: A combined screen's two card outputs kept in step.** The two halves of a combined screen sent out through two outputs of a Blackmagic card, to an LED wall say, now show the same frame of a video in every pass of drawing (one half could be a frame ahead of the other), and are handed to the card between the same two of its frames, whatever the Clock Source is. When the outputs' own frames begin is the card's, which by Blackmagic's account wants a reference signal for them to begin together: the settings and the log now say how far apart the card says they begin. Not yet tried on a card ([Blackmagic DeckLink](docs/features/decklink.md)).
 - **0.143: Capture: streaming and recording.** ProPresenter's Capture: one of the screens recorded as a video file, sent to a streaming service's server by RTMP, or both, with the app's sound, set up in ProPresenter's Capture Settings window and kept in the workspace where ProPresenter keeps it. A Live button in the toolbar opens the window and, while a capture runs, shows how long it has run, in green, yellow or red by how it is going; a Capture action, the calendar and the API start and stop one. The video is compressed by the graphics card where it can be ([Capture](docs/features/capture.md)).
 - **0.142: Timecode.** ProPresenter's Timecode: a timeline that follows the timecode a playback rig sends as sound (linear timecode), with its Timecode box and start, and a Timecode window with the timecode coming in, the playlist it triggers and its settings. A video on the timeline goes where the timecode goes: at a jump it is sent to the new place as it plays, not started again. And a timecode of the app's own, to try it with nothing plugged in ([Timecode](docs/features/timecode.md)).
-- **0.141: The extended API, MCP, and pages that list the API.** An API of the app's own beside ProPresenter's, switched on by itself, through which a program can make, change and delete the workspace's presentations, playlists and themes; the same offered to an AI model as tools, through MCP ([The extended API, and MCP](docs/features/extended-api.md)); and a page that lists what the app answers of ProPresenter's API and lets each request be tried, where ProPresenter serves its own, with another for the extended API ([The API](docs/features/api.md)).
 
 ## Installing
 
 <a id="the-first-run"></a><a id="building-from-source"></a><a id="hardware-video-decoding"></a>There is a package for Ubuntu 26.04 on ordinary (64-bit Intel or AMD) computers. Download
-`simplepresenter_0.145_amd64.deb` from the
+`simplepresenter_0.146_amd64.deb` from the
 [Releases](https://github.com/greyshirtguy/Simple-Presenter/releases) page and install it:
 
 ```
-sudo apt install ./simplepresenter_0.145_amd64.deb
+sudo apt install ./simplepresenter_0.146_amd64.deb
 ```
 
 Anywhere else, [build it from source](docs/installing.md#building-from-source), which takes
