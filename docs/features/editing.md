@@ -100,6 +100,22 @@ choose between three ways of working. **Slides** is everything described here.
   Delete Slide… too. A pasted slide is a slide of its own, and so is everything on it.
   None of these can be undone with Undo, and each takes with it what could be undone
   before; deleting asks first.
+- **Size.** A presentation's slides are a size, 1920 x 1080 for most, and a screen
+  draws a slide as large as it fits, in its own proportions. The editor's
+  **Presentation** tab has the size, typed, or picked under **Screen** from the audience
+  [screens](screens.md) by name: a presentation for a screen of two outputs side by
+  side is made 3840 x 1080, and fills it. Every slide is made that size, and what is on
+  it is moved and sized with it, across and down each by its own measure: a box across
+  the whole of a 1920 x 1080 slide is across the whole of a 3840 x 1080 one, as high as
+  it was. The words grow or shrink with the height alone: made 3840 x 1080 they keep
+  their size, and made 3840 x 1024 they are 1024/1080 of it, as ProPresenter does.
+  Margins, line spacing, and the outlines and shadows of boxes keep theirs. In the
+  editor it is one step to undo. Where the size is no audience screen's, a yellow
+  warning sign says so in the tab, as ProPresenter's does, and over the slides in the
+  show, beside the presentation's other buttons: clicked, it offers the screens' sizes
+  (there, with no Undo; picking the old size puts the slides back). That the words go
+  by the height, where the width changes too, is a guess that fits the one case tried
+  in ProPresenter; so is leaving margins and spacing as they were.
 - **Text style.** A slide's menu, in the editor's list and while showing, has **Copy
   Text Style** and **Paste Text Style**: the look of one slide's text boxes put on
   another's, in this presentation or another. It is the copied slide taken as a
@@ -160,9 +176,10 @@ choose between three ways of working. **Slides** is everything described here.
   - **Copyright** shows the copyright line of the presentation that is live, as the
     [copyright display](copyright.md) makes it, and nothing while there is none.
 
-  A presentation has a fourth tab, **Copyright**: its own copyright details, for the
-  [copyright display](copyright.md) (its Title, Artist, Author, Publisher, Year, CCLI
-  Song Number and Album, and Display Copyright), changed as a step that can be undone.
+  A presentation has a fourth tab, **Presentation**: the size of its slides (see
+  **Size**), and its own copyright details, for the [copyright display](copyright.md)
+  (its Title, Artist, Author, Publisher, Year, CCLI Song Number and Album, and Display
+  Copyright), changed as a step that can be undone.
 
   A linked box has a yellow outline in the editor, and in small yellow print at its
   foot what it is linked to. Some of this is a guess at ProPresenter, whose own menu

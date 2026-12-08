@@ -3851,6 +3851,40 @@ Window {
         menu.show(items, item)
     }
 
+    // The menu of the warning sign over a presentation whose size is none of the audience
+    // screens' (SlideGrid.qml), as ProPresenter's help has it: the sizes of the screens,
+    // one of which the slides are then made (see slidesize.h). The size is the
+    // presentation's first slide's. (A GUESS: how the menu is worded, and that it names
+    // each screen.)
+    function showSlideSizeMenu(item) {
+        if (!document || document.slides.length === 0)
+            return
+        const first = document.slides[0]
+        const items = [
+            { header: "Presentation Size" },
+            { note: "“" + document.name + "” is " + first.width + " × " + first.height
+                    + ", which no audience screen is. Its slides can be made the size of a screen, and what is on them "
+                    + "moved and sized with them; the words grow or shrink with the height alone." },
+            { divider: true }
+        ]
+        for (const screen of Screens.audience)
+            items.push({ label: screen.name + " (" + screen.width + " × " + screen.height + ")",
+                         run: () => setSlideSize(screen.width, screen.height) })
+        menu.show(items, item)
+    }
+
+    // Makes every slide of the presentation being viewed that size, and what is on each
+    // with it (ProDocument::setSlideSize). In the editor, the Presentation tab does the
+    // same as a step that can be undone.
+    function setSlideSize(width, height) {
+        const was = document.slides[0].width + " by " + document.slides[0].height
+        if (!report(catalog.setSlideSize(document.path, width, height)))
+            return
+        Log.note("edit", "the slides of the presentation " + quoted(document.name) + " were made " + width + " by " + height
+                 + " (they were " + was + ")")
+        reloadDocument()
+    }
+
     // Gives the presentation being viewed a Slide Show of that many seconds a slide,
     // or with none takes it off. It starts when a slide of it is next triggered.
     function setSlideShow(seconds) {

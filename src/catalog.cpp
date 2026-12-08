@@ -518,6 +518,11 @@ QString Catalog::setSlideShow(const QString &path, double seconds)
     return ProDocument::setSlideShow(path, seconds);
 }
 
+QString Catalog::setSlideSize(const QString &path, double width, double height)
+{
+    return ProDocument::setSlideSize(path, width, height);
+}
+
 QString Catalog::setSlideGoToNext(const QString &path, const QString &slideId, bool on, double seconds, bool loop)
 {
     return ProDocument::setCueGoToNext(path, slideId, on, seconds, loop);

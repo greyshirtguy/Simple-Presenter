@@ -1422,6 +1422,15 @@ QVariantMap toSlideMap(const rv::data::Slide &slide, const QString &label)
     return map;
 }
 
+void refitOutline(rv::data::Graphics::Element *element)
+{
+    if (element->path().shape().type() != rv::data::Graphics::Path::Shape::TYPE_ROUNDED_RECTANGLE)
+        return;
+    setShapePath(element->mutable_path(), rv::data::Graphics::Path::Shape::TYPE_ROUNDED_RECTANGLE,
+                 element->path().shape().rounded_rectangle().roundness(), element->bounds().size().width(),
+                 element->bounds().size().height());
+}
+
 bool applyChanges(rv::data::Slide *slide, const QString &elementId, const QVariantMap &changes)
 {
     rv::data::Slide::Element *slideElement = findSlideElement(slide, elementId);
@@ -1475,10 +1484,11 @@ bool applyChanges(rv::data::Slide *slide, const QString &elementId, const QVaria
 
     // A rounded rectangle's outline is in its own proportions: see setShapePath().
     const bool rounded = element->path().shape().type() == rv::data::Graphics::Path::Shape::TYPE_ROUNDED_RECTANGLE;
-    if (rounded && (changes.contains("width") || changes.contains("height") || changes.contains("roundness"))) {
-        setShapePath(element->mutable_path(), rv::data::Graphics::Path::Shape::TYPE_ROUNDED_RECTANGLE,
-                     changes.contains("roundness") ? number("roundness") : element->path().shape().rounded_rectangle().roundness(),
+    if (rounded && changes.contains("roundness")) {
+        setShapePath(element->mutable_path(), rv::data::Graphics::Path::Shape::TYPE_ROUNDED_RECTANGLE, number("roundness"),
                      element->bounds().size().width(), element->bounds().size().height());
+    } else if (changes.contains("width") || changes.contains("height")) {
+        refitOutline(element);
     }
 
     if (changes.contains("fillColor"))

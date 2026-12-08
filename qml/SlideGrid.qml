@@ -694,6 +694,43 @@ Item {
             spacing: 4
             visible: slides.win.document !== null && !slides.win.simple && !slides.win.bibleMode
 
+            // ProPresenter's warning sign on a presentation's title bar where its size
+            // (its first slide's, see slidesize.h) is none of the audience screens', which
+            // is clicked to make the slides the size of one (its help, "Warning Signs in
+            // ProPresenter"; Main.qml's showSlideSizeMenu). Made only for a presentation
+            // that has it: it is worked out once, when the presentation is read or the
+            // screens change, and is nothing to a change of slide.
+            Loader {
+                id: sizeWarning
+
+                readonly property var first: slides.win.document?.slides?.[0] ?? null
+
+                objectName: "gridSizeWarning"
+                active: first !== null && !Screens.audience.some(s => s.width === first.width && s.height === first.height)
+                visible: active
+                width: active ? 26 : 0
+                height: 22
+
+                sourceComponent: Rectangle {
+                    id: sizeWarningButton
+
+                    radius: 6
+                    color: sizeWarningMouse.pressed ? "#50535a" : sizeWarningMouse.containsMouse ? "#45484e" : "transparent"
+
+                    WarningGlyph {
+                        anchors.centerIn: parent
+                    }
+
+                    MouseArea {
+                        id: sizeWarningMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: slides.win.showSlideSizeMenu(sizeWarningButton)
+                    }
+                }
+            }
+
             // The destination: where the presentation's slides go when they are
             // triggered, the slide and media layers ("Presentation") or the
             // announcements layer. ProPresenter's picture of the announcements, which

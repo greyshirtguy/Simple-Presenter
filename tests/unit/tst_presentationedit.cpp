@@ -5,8 +5,8 @@
 // their words or by their elements; a slide's words, label, notes and group changed; a
 // slide moved and removed; a group renamed, recoloured, moved and removed; an
 // arrangement made and changed; a presentation made from a description; an element
-// added, changed and taken off. And after each, that what the change was not about is as
-// it was, to the byte.
+// added, changed and taken off. And the slides made another size (src/slidesize.h). And
+// after each, that what the change was not about is as it was, to the byte.
 
 #include "presentationedit.h"
 
@@ -14,8 +14,10 @@
 #include "labelfile.h"
 #include "proconvert.h"
 #include "slideedit.h"
+#include "slidesize.h"
 
 #include <QGuiApplication>
+#include <QRegularExpression>
 #include <QTest>
 
 #include <google/protobuf/unknown_field_set.h>
@@ -699,6 +701,218 @@ private slots:
         QVERIFY(!slideedit::setBackground(slide, QStringLiteral("nearly blue")));
         QVERIFY(slideedit::setBackground(slide, QString()));
         QVERIFY(!slide->draws_background_color());
+    }
+
+    // ---- the slides made another size (src/slidesize.h)
+
+    void aPresentationsSizeIsItsFirstSlides()
+    {
+        rv::data::Presentation presentation = song();
+        QCOMPARE(slidesize::of(presentation), QSizeF(1920, 1080));
+        QVERIFY(slidesize::uniform(presentation));
+        slideOf(cue(&presentation, QStringLiteral("CUE-3")))->mutable_base_slide()->mutable_size()->set_width(1280);
+        QCOMPARE(slidesize::of(presentation), QSizeF(1920, 1080));
+        QVERIFY(!slidesize::uniform(presentation));
+        // A slide that says no size is 1920 by 1080, as it is drawn; and so is a presentation of no slides
+        firstSlide(&presentation)->clear_size();
+        QCOMPARE(slidesize::of(*firstSlide(&presentation)), QSizeF(1920, 1080));
+        QCOMPARE(slidesize::of(proconvert::newPresentation(QStringLiteral("Empty"))), QSizeF(1920, 1080));
+        QVERIFY(slidesize::uniform(proconvert::newPresentation(QStringLiteral("Empty"))));
+    }
+
+    void slidesMadeWiderHaveWhatIsOnThemMovedAndSizedAcrossAlone()
+    {
+        rv::data::Presentation presentation = song();
+        rv::data::Slide *slide = firstSlide(&presentation);
+        // A rounded rectangle, a guide each way, and the words' box with a shadow and an outline
+        *slide->add_elements() = proconvert::makeShapeElement(*slide, QStringLiteral("roundedRectangle"));
+        QVERIFY(proconvert::applyChanges(slide, QString::fromStdString(slide->elements(1).element().uuid().string()),
+                                         {{"x", 100}, {"y", 200}, {"width", 400}, {"height", 300}}));
+        auto *across = slide->add_guidelines();
+        across->set_orientation(rv::data::AlignmentGuide::GUIDELINE_ORIENTATION_HORIZONTAL);
+        across->set_location(540);
+        auto *down = slide->add_guidelines();
+        down->set_orientation(rv::data::AlignmentGuide::GUIDELINE_ORIENTATION_VERTICAL);
+        down->set_location(960);
+        rv::data::Graphics::Element *words = slide->mutable_elements(0)->mutable_element();
+        words->mutable_shadow()->set_offset(5);
+        words->mutable_shadow()->set_radius(4);
+        words->mutable_stroke()->set_width(3);
+        const rv::data::Graphics::Rect box = words->bounds();
+        const std::string text = words->text().SerializeAsString();
+        const std::string shadow = words->shadow().SerializeAsString();
+        const std::string stroke = words->stroke().SerializeAsString();
+        const double fontSize = proconvert::readText(words->text()).firstRun().size;
+        rv::data::Presentation rest = presentation;
+        rest.clear_cues();
+
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(3840, 1080)), 3);
+        slide = firstSlide(&presentation);
+        QCOMPARE(slidesize::of(*slide), QSizeF(3840, 1080));
+        QVERIFY(slidesize::uniform(presentation));
+        QCOMPARE(slidesize::of(presentation), QSizeF(3840, 1080));
+        // Across, twice as far and twice as wide; down, as it was
+        const rv::data::Graphics::Element &moved = slide->elements(0).element();
+        QCOMPARE(moved.bounds().origin().x(), box.origin().x() * 2);
+        QCOMPARE(moved.bounds().size().width(), box.size().width() * 2);
+        QCOMPARE(moved.bounds().origin().y(), box.origin().y());
+        QCOMPARE(moved.bounds().size().height(), box.size().height());
+        const rv::data::Graphics::Element &rounded = slide->elements(1).element();
+        QCOMPARE(rounded.bounds().origin().x(), 200.0);
+        QCOMPARE(rounded.bounds().size().width(), 800.0);
+        QCOMPARE(rounded.bounds().origin().y(), 200.0);
+        QCOMPARE(rounded.bounds().size().height(), 300.0);
+        // Its corners as round as they were, in its new proportions: a fifth of its shorter
+        // side, 60 of its 800 across (they were 60 of 400)
+        QCOMPARE(rounded.path().shape().rounded_rectangle().roundness(), 0.2);
+        QVERIFY(qAbs(rounded.path().points(0).point().x() - 60.0 / 800) < 1e-9);
+        QVERIFY(qAbs(rounded.path().points(2).point().y() - 60.0 / 300) < 1e-9);
+        // The guides go with the slide
+        QCOMPARE(slide->guidelines(0).location(), 540.0);
+        QCOMPARE(slide->guidelines(1).location(), 1920.0);
+        // The words are the size they were, and so are the shadow and the outline
+        QCOMPARE(moved.text().SerializeAsString(), text);
+        QCOMPARE(proconvert::readText(moved.text()).firstRun().size, fontSize);
+        QCOMPARE(moved.shadow().SerializeAsString(), shadow);
+        QCOMPARE(moved.stroke().SerializeAsString(), stroke);
+        // Every slide, and what this knows nothing of still there; the rest of the file as it was
+        for (const char *id : {"CUE-2", "CUE-3"})
+            QCOMPARE(slidesize::of(slideOf(cue(&presentation, QString::fromLatin1(id)))->base_slide()), QSizeF(3840, 1080));
+        QCOMPARE(unknownCount(slide->elements(0)), 1);
+        QCOMPARE(unknownCount(*cue(&presentation, QStringLiteral("CUE-1"))), 1);
+        rv::data::Presentation after = presentation;
+        after.clear_cues();
+        QCOMPARE(after.SerializeAsString(), rest.SerializeAsString());
+    }
+
+    void slidesMadeBackAreAsTheyWereToTheByte()
+    {
+        rv::data::Presentation presentation = song();
+        rv::data::Slide *slide = firstSlide(&presentation);
+        *slide->add_elements() = proconvert::makeShapeElement(*slide, QStringLiteral("roundedRectangle"));
+        const std::string before = presentation.SerializeAsString();
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(3840, 1080)), 3);
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 1080)), 3);
+        QCOMPARE(presentation.SerializeAsString(), before);
+
+        // Made smaller and back, by a measure that does not divide evenly: where it was,
+        // to far less than a pixel
+        const double x = firstSlide(&presentation)->elements(0).element().bounds().origin().x();
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1280, 720)), 3);
+        QVERIFY(qAbs(firstSlide(&presentation)->elements(0).element().bounds().origin().x() - x * 1280 / 1920) < 1e-9);
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 1080)), 3);
+        QVERIFY(qAbs(firstSlide(&presentation)->elements(0).element().bounds().origin().x() - x) < 1e-9);
+    }
+
+    void aSlideThatIsTheSizeAlreadyIsLeftAsItIs()
+    {
+        rv::data::Presentation presentation = song();
+        const std::string before = presentation.SerializeAsString();
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 1080)), 0);
+        QCOMPARE(presentation.SerializeAsString(), before);
+
+        // A slide that says no size is 1920 by 1080, and is not told so
+        rv::data::Slide *slide = firstSlide(&presentation);
+        slide->clear_size();
+        const std::string unsized = slide->SerializeAsString();
+        QVERIFY(!slidesize::resize(slide, QSizeF(1920, 1080)));
+        QCOMPARE(slide->SerializeAsString(), unsized);
+        // Made wider, it is made so from 1920 by 1080
+        const double x = slide->elements(0).element().bounds().origin().x();
+        QVERIFY(slidesize::resize(slide, QSizeF(3840, 1080)));
+        QCOMPARE(slide->elements(0).element().bounds().origin().x(), x * 2);
+        QCOMPARE(slidesize::of(*slide), QSizeF(3840, 1080));
+    }
+
+    void slidesMadeLessHighHaveTheirWordsMadeSmallerWithThem()
+    {
+        rv::data::Presentation presentation = song();
+        rv::data::Slide *slide = firstSlide(&presentation);
+        // The words with all ProPresenter keeps of their size: the RTF, the box's font, a
+        // font kept with a stretch, a stretch's size before it was shrunk to fit and how
+        // much it was shrunk
+        rv::data::Graphics::Text *text = slide->mutable_elements(0)->mutable_element()->mutable_text();
+        const QByteArray rtf = QByteArray::fromStdString(text->rtf_data());
+        QVERIFY(rtf.contains("\\fs"));
+        const double fontSize = proconvert::readText(*text).firstRun().size;
+        const double boxFont = text->attributes().font().size();
+        QVERIFY(boxFont > 0);
+        rv::data::Graphics::Text::Attributes *attributes = text->mutable_attributes();
+        auto *kept = attributes->add_custom_attributes();
+        kept->mutable_range()->set_end(7);
+        kept->mutable_original_font()->set_name("Georgia");
+        kept->mutable_original_font()->set_size(90);
+        auto *unshrunk = attributes->add_custom_attributes();
+        unshrunk->mutable_range()->set_end(7);
+        unshrunk->set_original_font_size(108);
+        auto *shrunk = attributes->add_custom_attributes();
+        shrunk->mutable_range()->set_end(7);
+        shrunk->set_font_scale_factor(0.75);
+        const rv::data::Graphics::Element before = slide->elements(0).element();
+
+        // The maintainer's case in ProPresenter: 3840 by 1024 from 1920 by 1080, the words
+        // 1024/1080 the size they were
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(3840, 1024)), 3);
+        slide = firstSlide(&presentation);
+        const rv::data::Graphics::Element &after = slide->elements(0).element();
+        const auto scaled = [](double size) { return size * 1024 / 1080; };
+        // In the RTF to the nearest half point, as it is kept there, and in it nothing else
+        QCOMPARE(proconvert::readText(after.text()).firstRun().size, qRound(fontSize * 2 * 1024 / 1080) / 2.0);
+        QCOMPARE(QByteArray::fromStdString(after.text().rtf_data()), slidesize::fontsScaled(rtf, scaled));
+        const QRegularExpression size(QStringLiteral("\\\\fs\\d+"));
+        QCOMPARE(QString::fromStdString(after.text().rtf_data()).replace(size, QStringLiteral("#")),
+                 QString::fromUtf8(rtf).replace(size, QStringLiteral("#")));
+        QCOMPARE(after.text().attributes().font().size(), scaled(boxFont));
+        const int last = after.text().attributes().custom_attributes_size() - 1;
+        QCOMPARE(after.text().attributes().custom_attributes(last - 2).original_font().size(), scaled(90));
+        QCOMPARE(after.text().attributes().custom_attributes(last - 1).original_font_size(), scaled(108));
+        QCOMPARE(after.text().attributes().custom_attributes(last).font_scale_factor(), 0.75);
+        // The rest of the words as they were: everything of the text but its sizes
+        rv::data::Graphics::Text same = after.text();
+        same.set_rtf_data(before.text().rtf_data());
+        same.mutable_attributes()->mutable_font()->set_size(boxFont);
+        same.mutable_attributes()->mutable_custom_attributes(last - 2)->mutable_original_font()->set_size(90);
+        same.mutable_attributes()->mutable_custom_attributes(last - 1)->set_original_font_size(108);
+        QCOMPARE(same.SerializeAsString(), before.text().SerializeAsString());
+        QCOMPARE(unknownCount(slide->elements(0)), 1);
+
+        // Made narrower alone, the words as they were; higher, as much larger
+        const std::string wide = after.text().SerializeAsString();
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 1024)), 3);
+        QCOMPARE(firstSlide(&presentation)->elements(0).element().text().SerializeAsString(), wide);
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 2048)), 3);
+        QCOMPARE(firstSlide(&presentation)->elements(0).element().text().attributes().font().size(), scaled(boxFont) * 2);
+
+        // And given its old size back, the words are the size they were (the RTF's to the
+        // half point it keeps)
+        QCOMPARE(slidesize::resize(&presentation, QSizeF(1920, 1080)), 3);
+        QVERIFY(qAbs(firstSlide(&presentation)->elements(0).element().text().attributes().font().size() - boxFont) < 1e-9);
+        QCOMPARE(proconvert::readText(firstSlide(&presentation)->elements(0).element().text()).firstRun().size, fontSize);
+    }
+
+    void fontsAreScaledInTheRtfAndNothingElse()
+    {
+        // A font family's control word that begins as a size's does, an escaped backslash
+        // before what would be one, a character by its code, a size with no number and a
+        // size less than none: only the two sizes change
+        const QByteArray rtf = R"({\rtf1\ansi{\fonttbl\f0\fswiss\fcharset0 Helvetica;}\f0\fs144 \cf0 a \\fs20 b\'e9\fs-3 c\fs d\fs3})";
+        const QByteArray halved = R"({\rtf1\ansi{\fonttbl\f0\fswiss\fcharset0 Helvetica;}\f0\fs72 \cf0 a \\fs20 b\'e9\fs-3 c\fs d\fs2})";
+        QCOMPARE(slidesize::fontsScaled(rtf, [](double size) { return size / 2; }), halved);
+        QCOMPARE(slidesize::fontsScaled(rtf, [](double size) { return size; }), rtf);
+        // Never less than a half point
+        QCOMPARE(slidesize::fontsScaled(QByteArrayLiteral("\\fs3 a"), [](double size) { return size / 100; }),
+                 QByteArrayLiteral("\\fs1 a"));
+        // A backslash at the very end is kept
+        QCOMPARE(slidesize::fontsScaled(QByteArrayLiteral("a\\"), [](double size) { return size * 2; }), QByteArrayLiteral("a\\"));
+    }
+
+    void aSizeASlideCannotBeChangesNothing()
+    {
+        rv::data::Presentation presentation = song();
+        const std::string before = presentation.SerializeAsString();
+        for (const QSizeF &size : {QSizeF(0, 0), QSizeF(10, 1080), QSizeF(1920, -1080), QSizeF(20000, 1080), QSizeF(qQNaN(), 1080)})
+            QCOMPARE(slidesize::resize(&presentation, size), 0);
+        QCOMPARE(presentation.SerializeAsString(), before);
     }
 };
 

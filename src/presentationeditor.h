@@ -74,9 +74,14 @@ class PresentationEditor : public QAbstractListModel
     // that takeBackRevert() can still take back.
     Q_PROPERTY(bool canRevert READ canRevert NOTIFY historyChanged)
     // The presentation's copyright details, as ccli::describe has them (see ccli.h): the
-    // editor's Copyright tab. Empty for what is not a presentation.
+    // editor's Presentation tab. Empty for what is not a presentation.
     Q_PROPERTY(QVariantMap copyright READ copyright NOTIFY historyChanged)
     Q_PROPERTY(bool canTakeBackRevert READ canTakeBackRevert NOTIFY historyChanged)
+    // The size of the presentation's slides (see slidesize.h): { width, height, uniform },
+    // `uniform` being whether every slide is that size. Empty for what is not a
+    // presentation. (Every change to it relists the slides, which says the document
+    // changed.)
+    Q_PROPERTY(QVariantMap slideSize READ slideSize NOTIFY documentChanged)
 
 public:
     enum Roles { SlideRole = Qt::UserRole + 1 };
@@ -121,6 +126,11 @@ public:
     // saves it, as a step that can be undone
     Q_INVOKABLE QString setCopyright(const QVariantMap &changes);
     QVariantMap copyright() const;
+    // Makes every slide of the presentation this size, and what is on each with it, by
+    // the rule of slidesize::resize, as one step that can be undone. Slides that are the
+    // size already are left as they are; a size a slide cannot be is refused.
+    Q_INVOKABLE QString setSlideSize(double width, double height);
+    QVariantMap slideSize() const;
     Q_INVOKABLE void close();
 
     Q_INVOKABLE QVariantMap slideAt(int row) const;

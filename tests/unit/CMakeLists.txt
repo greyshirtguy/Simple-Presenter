@@ -784,15 +784,17 @@ target_link_libraries(tst_extendedapijson PRIVATE Qt6::Core Qt6::Gui Qt6::Quick 
 add_test(NAME extendedapijson COMMAND tst_extendedapijson)
 
 # A presentation's slides and what is on them changed (src/presentationedit.h,
-# src/slideedit.h): on presentations as the files have them, so with what reads and
-# writes a slide (proconvert and what it draws on), which the app's own tests otherwise
-# reach only through the app.
+# src/slideedit.h, and the slides made another size, src/slidesize.h): on presentations
+# as the files have them, so with what reads and writes a slide (proconvert and what it
+# draws on), which the app's own tests otherwise reach only through the app.
 qt_add_executable(tst_presentationedit
     tst_presentationedit.cpp
     ${PROJECT_SOURCE_DIR}/src/presentationedit.h
     ${PROJECT_SOURCE_DIR}/src/presentationedit.cpp
     ${PROJECT_SOURCE_DIR}/src/slideedit.h
     ${PROJECT_SOURCE_DIR}/src/slideedit.cpp
+    ${PROJECT_SOURCE_DIR}/src/slidesize.h
+    ${PROJECT_SOURCE_DIR}/src/slidesize.cpp
     ${PROJECT_SOURCE_DIR}/src/extendedapijson.h
     ${PROJECT_SOURCE_DIR}/src/extendedapijson.cpp
     ${PROJECT_SOURCE_DIR}/src/arrangementedit.h

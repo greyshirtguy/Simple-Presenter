@@ -266,6 +266,13 @@ QVariantMap elementMap(const rv::data::Slide::Element &element);
 // Returns false if the slide has no such element.
 bool applyChanges(rv::data::Slide *slide, const QString &elementId, const QVariantMap &changes);
 
+// The outline of an element whose box has just been given another size, made again for
+// that size where it depends on it: a rounded rectangle's, whose corners are round in
+// the box's own proportions, as round as they were (applyChanges does the same when a
+// width or a height is set). Every other outline is in the unit square, whatever the
+// size, and is left as it is.
+void refitOutline(rv::data::Graphics::Element *element);
+
 // A new text box for a slide, in the middle of it, with a name no other element of the
 // slide has. Its text is set in the format of `like`'s, if given, so that it matches
 // the text already on the slide.

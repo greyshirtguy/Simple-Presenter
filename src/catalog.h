@@ -307,6 +307,9 @@ public:
     // Go To Next Timer, which a slide has: see ProDocument, and show::State::advance
     // for what they do.
     Q_INVOKABLE QString setSlideShow(const QString &path, double seconds);
+    // The size of the presentation's slides (ProPresenter's presentation size, see
+    // slidesize.h): every slide made that size, and what is on each with it.
+    Q_INVOKABLE QString setSlideSize(const QString &path, double width, double height);
     Q_INVOKABLE QString setSlideGoToNext(const QString &path, const QString &slideId, bool on, double seconds, bool loop);
     // How the slide's video plays on from its end: 0 it stops, 1 it goes round, 2 it
     // plays `loopCount` times, 3 it goes round for `loopSeconds`.

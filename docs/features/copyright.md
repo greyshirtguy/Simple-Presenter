@@ -32,9 +32,9 @@ something is first changed.
 
 ## A song's details
 
-In the [editor](editing.md), a presentation has a **Copyright** tab: its Title, Artist,
-Author, Publisher, Year, CCLI Song Number and Album, and **Display Copyright**, whether
-it shows them. A change is kept at once, and can be undone. They are the presentation's
+In the [editor](editing.md), a presentation's **Presentation** tab has them: its Title,
+Artist, Author, Publisher, Year, CCLI Song Number and Album, and **Display Copyright**,
+whether it shows them. A change is kept at once, and can be undone. They are the presentation's
 own, kept in its file as ProPresenter keeps them.
 
 ## On the screens

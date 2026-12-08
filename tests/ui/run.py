@@ -36,6 +36,7 @@ The workspaces the tests run on are in tests/ui/fixtures, which is not in the
 repository: see tests/README.md.
 """
 import argparse
+import difflib
 import glob
 import hashlib
 import json
@@ -3638,6 +3639,44 @@ def prepare_combined(workspace, test_dir):
             out.write(protoc("encode", "rv.data.Presentation", "presentation.proto", text.encode()))
 
 
+def prepare_slidesize(workspace, test_dir):
+    """For the slides made another size (slidesize): the two presentations of prepare_combined, "Left Edge" and "Right
+    Edge", and a copy of each as it was written (slidesize-left-before, slidesize-right-before). Nothing is written
+    outside the test's folder, and nothing under the copy's Media."""
+    prepare_combined(workspace, test_dir)
+    for name, kept in (("Left Edge.pro", "slidesize-left-before"), ("Right Edge.pro", "slidesize-right-before")):
+        shutil.copy(os.path.join(workspace, "Libraries", "Demo", name), os.path.join(test_dir, kept))
+
+
+def after_slidesize(workspace, test_dir):
+    """The two presentations, read with protoc and not by the app: "Left Edge", made 3840 by 1080 from over the slides,
+    is as it was but for its slide's width, 3840, and its block's, 1320 (the block at 0, which the file does not write,
+    as far down and as high as it was); "Right Edge", made another size twice in the editor, given words, and all of it
+    undone, is as it was to the byte."""
+    def read(path):
+        with open(path, "rb") as source:
+            return source.read()
+
+    def decoded(data):
+        return protoc("decode", "rv.data.Presentation", "presentation.proto", data).decode()
+
+    library = os.path.join(workspace, "Libraries", "Demo")
+    left = decoded(read(os.path.join(library, "Left Edge.pro")))
+    left_before = decoded(read(os.path.join(test_dir, "slidesize-left-before")))
+    right = read(os.path.join(library, "Right Edge.pro"))
+    right_before = read(os.path.join(test_dir, "slidesize-right-before"))
+    # (Each of the two widths is in the file once: BLOCK_CUE's)
+    wanted = left_before.replace("width: 660\n", "width: 1320\n").replace("width: 1920\n", "width: 3840\n")
+    return [
+        said(left_before.count("width: 660\n") == 1 and left_before.count("width: 1920\n") == 1 and "x:" not in left_before.split("origin {")[1].split("}")[0],
+             "(Left Edge was a slide of 1920 by 1080 with a block 660 wide at 0)"),
+        said(left == wanted, "Left Edge is 3840 by 1080, its block at 0 and 1320 wide, and the rest of it as it was",
+             "\n" + "\n".join(line for line in difflib.unified_diff(wanted.splitlines(), left.splitlines(), lineterm="", n=1))[:600]),
+        said(right == right_before, "Right Edge, made another size twice in the editor, given words, and all of it undone, is as it was to the byte",
+             "%d bytes, %d before" % (len(right), len(right_before))),
+    ]
+
+
 def prepare_combinedsync(workspace, test_dir):
     """For the test that the two outputs of a combined screen are handed the same moment of what moves on it: a video
     every frame of which is one flat grey, a different one from the frame before (sixty frames a second for forty
@@ -4439,6 +4478,7 @@ TESTS = {
     "capture": test("Demo", timeout=300, prepare=prepare_capture, after=after_capture),
     "combined": test("Demo", env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_combined),
     "combinedsync": test("Demo", timeout=300, env={"SP_TEST_DECKLINK": "1"}, prepare=prepare_combinedsync),
+    "slidesize": test("Demo", timeout=180, prepare=prepare_slidesize, after=after_slidesize),
     "pptx": test("Demo", prepare=prepare_pptx),
     "textfills": test("Demo", prepare=prepare_textfills, after=after_textfills),
     "paced": test("Demo", timeout=180),

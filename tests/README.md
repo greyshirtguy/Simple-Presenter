@@ -346,7 +346,7 @@ And `copyright` works the copyright display, on a workspace with no file of it:
 Settings → Copyright, ProPresenter's layout and its example, the display enabled (which
 makes the file), a licence number, the first and last slides, a chip taken out and one
 added; Edit Template, the editor on the template and its box moved; a presentation's
-details typed in the editor's Copyright tab; and the line on the first and last slides
+details typed in the editor's Presentation tab; and the line on the first and last slides
 on the output and in the operator's preview, drawn, and on no other. The files are read
 with `protoc` after.
 
@@ -496,6 +496,20 @@ round; nor are they apart through dissolves and cuts between a dark picture and 
 one, or between slides that are a bar of colour across the whole slide. (Before the
 video's frames were handed to every scene in one turn of the app's thread, this failed
 in one pass of a thousand.)
+
+`slidesize` makes slides another size (`src/slidesize.h`), on two presentations of its
+own of 1920x1080 with a block at a slide's left or right edge. No warning sign over one
+while the audience screen is 1920x1080; the screen made Combined, 3840x1080, the sign is
+there and drawn, and the slide is drawn in the middle half of the operator's preview.
+The sign's menu has the screen's size; picked, every slide is 3840x1080, the block
+twice as wide and as far along, as high and as far down, the sign gone and the slide
+drawn across the whole preview. Then the editor's Presentation tab: the size, Custom,
+the sign drawn, the copyright details under them; the screen picked, the block in the
+right third of the slide the editor draws, as one step to undo; words typed in a text
+box; a height typed, the block twice as far down and twice as high, the words twice
+the size and drawn twice as high; undone, the words as they were; undone to the start.
+The files are read with `protoc` after: the first is as it was but for the two widths,
+the second as it was to the byte.
 
 `statistics` ticks Show Performance Statistics On Screen: the audience screen shows its
 lines, lit at its top left, and the operator's preview does not; given a video delay

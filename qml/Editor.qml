@@ -590,6 +590,28 @@ Rectangle {
         takeFocus()
     }
 
+    // Every slide of the presentation made this size, and what is on each with it (the
+    // Presentation tab; PresentationEditor::setSlideSize): one step to undo, after which
+    // the slide that was being edited is shown again, at its new size.
+    function resizeSlides(width, height) {
+        // (The numbers are taken out now: what reading the property gives is not a copy,
+        // and says the new size once it has changed.)
+        const was = editor.slideSize
+        const wasWidth = was.width
+        const wasHeight = was.height
+        const wasUniform = was.uniform
+        if (wasWidth === width && wasHeight === height && wasUniform)
+            return
+        finish()
+        const row = canvas.row
+        if (!report(editor.setSlideSize(width, height)))
+            return
+        Log.note("edit", "the slides of “" + subject + "” were made " + width + " by " + height + " (they were " + wasWidth
+                 + " by " + wasHeight + (wasUniform ? "" : ", the first of them") + ")")
+        canvas.showRow(Math.max(0, Math.min(row, editor.count - 1)))
+        slideList.positionViewAtIndex(canvas.row, ListView.Contain)
+    }
+
     function takeBackRevert() {
         finish()
         const row = canvas.row
@@ -1344,7 +1366,9 @@ Rectangle {
         // tab is chosen, and again whenever the slide is (each change to it is a new
         // map). Only a presentation's slide has a transition of its own.
         buildable: screen.kind === "presentation" || screen.kind === "theme"
-        hasCopyright: screen.kind === "presentation"
+        hasPresentationTab: screen.kind === "presentation"
+        slideSize: editor.slideSize
+        setSlideSize: (width, height) => screen.resizeSlides(width, height)
         copyright: editor.copyright
         setCopyright: (changes) => screen.report(editor.setCopyright(changes))
         ownTransition: screen.kind === "presentation"

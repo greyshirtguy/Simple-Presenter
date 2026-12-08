@@ -306,6 +306,7 @@ qt_add_qml_module(SimplePresenter
         qml/TransitionOptionRows.qml
         qml/TransitionOptions.qml
         qml/TypedNumber.qml
+        qml/WarningGlyph.qml
         qml/ZoomButtons.qml
     SOURCES
         src/catalog.h
@@ -542,6 +543,8 @@ qt_add_qml_module(SimplePresenter
         src/showstate.cpp
         src/slidenumber.h
         src/slidenumber.cpp
+        src/slidesize.h
+        src/slidesize.cpp
         src/numbertyping.h
         src/numbertyping.cpp
         src/dragstart.h

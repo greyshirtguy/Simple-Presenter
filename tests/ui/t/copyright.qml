@@ -6,7 +6,7 @@ import "lib.js" as Lib
 // which has no copyright display's file. Settings → Copyright: ProPresenter's layout to begin with and its example
 // line; the display enabled (which makes the file), a licence number, the first and last slides; the layout changed (the
 // publisher taken out, the CCLI song number added); Edit Template, the editor on the template with its box linked to
-// the copyright, the box moved. The editor's Copyright tab for a presentation: made-up details typed, and Display
+// the copyright, the box moved. The editor's Presentation tab for a presentation: made-up details typed, and Display
 // Copyright ticked. Then the show: the line over the first slide on the output and in the operator's preview, drawn;
 // none on the second; on the last again; none once the slide is cleared. after_copyright in run.py reads the files.
 QtObject {
@@ -108,7 +108,7 @@ QtObject {
             () => {
                 const box = Array.from(CopyrightDisplay.templateSlide.elements).find(e => e.id === kept.box.id)
                 check("the box moved, as the screens will draw it", box !== undefined && box.y === 700, box ? box.y : "no box")
-                // ---- A presentation's details, in the editor's Copyright tab
+                // ---- A presentation's details, in the editor's Presentation tab
                 for (const lib of catalog.libraries) {
                     openLibrary(lib.path)
                     const found = documents.find(d => openable(d) && catalog.open(d.file).slides.length > 3)
@@ -126,8 +126,8 @@ QtObject {
                 return 900
             },
             () => {
-                check("the editor has a Copyright tab for a presentation", named("tabCopyright") !== null && named("tabCopyright").visible)
-                click(centre(named("tabCopyright")))
+                check("the editor has a Presentation tab for a presentation", named("tabPresentation") !== null && named("tabPresentation").visible)
+                click(centre(named("tabPresentation")))
                 return 500
             },
             () => {

@@ -9,6 +9,7 @@
 #include "labelfile.h"
 #include "mediasettings.h"
 #include "playbackmarkers.h"
+#include "slidesize.h"
 
 #include "textformat.h"
 #include "themefile.h"
@@ -614,6 +615,20 @@ QString ProDocument::setSlideShow(const QString &path, double seconds)
         presentation.set_slide_show_duration(seconds);
     else
         presentation.clear_slide_show_duration();
+    return writePresentation(path, presentation);
+}
+
+QString ProDocument::setSlideSize(const QString &path, double width, double height)
+{
+    const auto fits = [](double side) { return side >= slidesize::smallest && side <= slidesize::largest; };
+    if (!fits(width) || !fits(height))
+        return QStringLiteral("A slide can be from %1 to %2 pixels each way.").arg(slidesize::smallest).arg(slidesize::largest);
+    rv::data::Presentation presentation;
+    QString error;
+    if (!readPresentation(path, &presentation, &error))
+        return error;
+    if (slidesize::resize(&presentation, QSizeF(width, height)) == 0)
+        return {};
     return writePresentation(path, presentation);
 }
 

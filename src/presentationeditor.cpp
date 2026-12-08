@@ -13,6 +13,7 @@
 #include "richtext.h"
 #include "rtfstandins.h"
 #include "sessionlog.h"
+#include "slidesize.h"
 #include "textfills.h"
 #include "themefile.h"
 #include "workspacefiles.h"
@@ -1442,6 +1443,27 @@ QString PresentationEditor::setCopyright(const QVariantMap &changes)
     // (As a change to the whole presentation: rare, and the details are no slide's.)
     return restructure([&](rv::data::Presentation *presentation) {
         ccli::change(presentation->mutable_ccli(), changes);
+        return QString();
+    });
+}
+
+QVariantMap PresentationEditor::slideSize() const
+{
+    if (m_kind != Kind::Presentation)
+        return {};
+    const QSizeF size = slidesize::of(m_presentation);
+    return {{"width", size.width()}, {"height", size.height()}, {"uniform", slidesize::uniform(m_presentation)}};
+}
+
+QString PresentationEditor::setSlideSize(double width, double height)
+{
+    const auto fits = [](double side) { return side >= slidesize::smallest && side <= slidesize::largest; };
+    if (!fits(width) || !fits(height))
+        return QStringLiteral("A slide can be from %1 to %2 pixels each way.").arg(slidesize::smallest).arg(slidesize::largest);
+    // (A change to every slide at once, as Apply to All is: the whole presentation is
+    // kept from before and after as the step to undo, and the slides are listed again.)
+    return restructure([&](rv::data::Presentation *presentation) {
+        slidesize::resize(presentation, QSizeF(width, height));
         return QString();
     });
 }

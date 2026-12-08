@@ -113,6 +113,11 @@ struct ProDocument
     // The presentation's Slide Show, in seconds; 0 for none, which takes it out of the
     // file. Writes the file back unless it says so already.
     static QString setSlideShow(const QString &path, double seconds);
+    // Makes every slide of the presentation this size, and what is on each with it (see
+    // slidesize.h): what the warning sign over a presentation whose size is no screen's
+    // offers. Writes the file back unless every slide is that size already. Returns an
+    // error message, empty on success.
+    static QString setSlideSize(const QString &path, double width, double height);
     // A slide's Go To Next Timer: with `on`, after `seconds` the next slide is
     // triggered, or with `loop` the first ("Loop to Beginning"); without, it has none.
     //

@@ -50,9 +50,13 @@ Rectangle {
     // the Build tab is chosen, what EditorBuilds is handed: the slide's builds, its own
     // transition and its presentation's, and the calls that change them
     property bool buildable: false
-    // Whether what is open has copyright details (a presentation: see ccli.h), what they
-    // are, and how one is changed (an error message back, "" when kept)
-    property bool hasCopyright: false
+    // Whether what is open is a presentation, which has a fourth tab, Presentation: the
+    // size of its slides (see slidesize.h: { width, height, uniform }, as the editor has
+    // it) and how they are made another size, and its copyright details (see ccli.h),
+    // what they are, and how one is changed (each an error message back, "" when kept)
+    property bool hasPresentationTab: false
+    property var slideSize: ({})
+    property var setSlideSize: (width, height) => ""
     property var copyright: ({})
     property var setCopyright: (changes) => ""
     property bool ownTransition: true
@@ -283,8 +287,8 @@ Rectangle {
         if (!buildable && tab === "build")
             tab = "shape"
     }
-    onHasCopyrightChanged: {
-        if (!hasCopyright && tab === "copyright")
+    onHasPresentationTabChanged: {
+        if (!hasPresentationTab && tab === "presentation")
             tab = "shape"
     }
 
@@ -292,12 +296,19 @@ Rectangle {
     Row {
         id: tabs
 
-        // (And a presentation's Copyright: its details, the whole presentation's, as
-        // ProPresenter's help says they are reviewed in the editor. Where the tab is in
-        // ProPresenter's editor is A GUESS.)
+        // (And a presentation's Presentation tab: what is the whole presentation's. That
+        // ProPresenter's editor has a Presentation tab, with the presentation's size in
+        // it and a warning sign where that is no screen's, is KNOWN, from its help
+        // ("Warning Signs in ProPresenter"); and its help on the editor says that the
+        // panel shows the presentation's size, its transition and its copyright
+        // details. Its copyright details are there here too, as they were in a tab of
+        // their own, Copyright, until the size came; the transition is in Build. What
+        // else is in ProPresenter's tab, and how it is laid out, is A GUESS.)
         readonly property var shown: [{ name: "Shape", tab: "shape" }, { name: "Text", tab: "text" }]
                                      .concat(inspector.buildable ? [{ name: "Build", tab: "build" }] : [])
-                                     .concat(inspector.hasCopyright ? [{ name: "Copyright", tab: "copyright" }] : [])
+                                     .concat(inspector.hasPresentationTab ? [{ name: "Presentation", tab: "presentation", share: 1.6 }] : [])
+        // The tabs share the width equally, but for a longer name, which has more of it
+        readonly property real shares: shown.reduce((sum, each) => sum + (each.share ?? 1), 0)
 
         x: 12
         y: 10
@@ -310,7 +321,7 @@ Rectangle {
                 required property var modelData
 
                 objectName: "tab" + modelData.name
-                width: (inspector.width - 24 - 6 * (tabs.shown.length - 1)) / tabs.shown.length
+                width: (inspector.width - 24 - 6 * (tabs.shown.length - 1)) * (modelData.share ?? 1) / tabs.shares
                 height: 28
                 radius: 6
                 color: inspector.tab === modelData.tab ? "#ff8a1f" : tabMouse.containsMouse ? "#45484e" : "#3a3c42"
@@ -337,7 +348,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         width: parent.width - 48
-        visible: inspector.element === null && inspector.tab !== "build" && inspector.tab !== "copyright"
+        visible: inspector.element === null && inspector.tab !== "build" && inspector.tab !== "presentation"
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         color: "#9a9da3"
@@ -352,10 +363,10 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.topMargin: 8
         contentHeight: (inspector.tab === "shape" ? shapeTab.height : inspector.tab === "build" ? buildTab.height
-                        : inspector.tab === "copyright" ? copyrightTab.height : textTab.height) + 24
+                        : inspector.tab === "presentation" ? presentationTab.height : textTab.height) + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        visible: inspector.element !== null || inspector.tab === "build" || inspector.tab === "copyright"
+        visible: inspector.element !== null || inspector.tab === "build" || inspector.tab === "presentation"
 
         ScrollBar.vertical: ScrollBar {}
 
@@ -1050,18 +1061,117 @@ Rectangle {
             }
         }
 
-        // The presentation's copyright details, made while the tab is chosen: what the
-        // workspace's copyright display (Settings → Copyright) shows of it
+        // The whole presentation's, made while the tab is chosen: the size of its slides,
+        // and its copyright details, which are what the workspace's copyright display
+        // (Settings → Copyright) shows of it
         Loader {
-            id: copyrightTab
+            id: presentationTab
 
             x: 12
             width: parent.width - 26
-            active: inspector.tab === "copyright" && inspector.hasCopyright
+            active: inspector.tab === "presentation" && inspector.hasPresentationTab
             visible: active
 
             sourceComponent: Column {
+                id: presentationColumn
+
+                // The audience screens, whose sizes are offered (a stage screen shows no
+                // presentation's slides as they are: A GUESS that ProPresenter's warning
+                // goes by its audience screens alone), and the one that is the size, or -1
+                readonly property var screens: Screens.audience
+                readonly property real slideWidth: inspector.slideSize.width ?? 1920
+                readonly property real slideHeight: inspector.slideSize.height ?? 1080
+                readonly property int matching: screens.findIndex(s => s.width === slideWidth && s.height === slideHeight)
+
                 spacing: 6
+
+                // The size, typed. A box takes what is typed when Enter is pressed or it
+                // is left; it does not step (each step would make every slide another
+                // size, and leave a step to undo).
+                Line {
+                    caption: "Size"
+
+                    NumberField {
+                        objectName: "slideWidth"
+                        width: 70
+                        from: 16
+                        to: 16384
+                        step: 0
+                        value: presentationColumn.slideWidth
+                        onEdited: (value) => inspector.setSlideSize(value, presentationColumn.slideHeight)
+                        onFinished: inspector.finished()
+                    }
+
+                    Tag {
+                        text: "×"
+                    }
+
+                    NumberField {
+                        objectName: "slideHeight"
+                        width: 70
+                        from: 16
+                        to: 16384
+                        step: 0
+                        value: presentationColumn.slideHeight
+                        onEdited: (value) => inspector.setSlideSize(presentationColumn.slideWidth, value)
+                        onFinished: inspector.finished()
+                    }
+                }
+
+                // Or picked: the screens by name, with their sizes, and Custom for any
+                // other size. (ProPresenter's help says the size is set to match one of
+                // the screens; that any other can be typed is this app's.)
+                Line {
+                    caption: "Screen"
+
+                    Choice {
+                        objectName: "slideSizeChoice"
+                        width: presentationTab.width - 78
+                        model: presentationColumn.screens.map(s => inspector.oneLine(s.name) + " (" + s.width + " × " + s.height + ")")
+                               .concat(["Custom"])
+                        choice: presentationColumn.matching >= 0 ? presentationColumn.matching : presentationColumn.screens.length
+                        onChosen: (index) => {
+                            const screen = presentationColumn.screens[index]
+                            if (screen)
+                                inspector.setSlideSize(screen.width, screen.height)
+                        }
+                    }
+                }
+
+                // ProPresenter's warning sign, where the size is none of the screens'
+                Item {
+                    objectName: "editorSizeWarning"
+                    width: parent.width
+                    height: warningWords.implicitHeight + 4
+                    visible: presentationColumn.matching < 0
+
+                    WarningGlyph {
+                        y: 1
+                    }
+
+                    Note {
+                        id: warningWords
+
+                        x: 24
+                        width: parent.width - 24
+                        text: "No audience screen is this size. Pick one above to fit the slides to it."
+                    }
+                }
+
+                Note {
+                    visible: inspector.slideSize.uniform === false
+                    text: "Its slides are not all this size, which is its first slide's. A size set here is given to all of them."
+                }
+
+                // (slidesize.h has the rule, and what of it is a guess)
+                Note {
+                    text: "Each slide is made the size, and what is on it is moved and sized with it, across and down. "
+                          + "The words grow or shrink with the height alone."
+                }
+
+                Heading {
+                    text: "Copyright"
+                }
 
                 Repeater {
                     model: [["title", "Title"], ["artist", "Artist"], ["author", "Author"], ["publisher", "Publisher"],
@@ -1078,7 +1188,7 @@ Rectangle {
 
                         AppTextField {
                             objectName: "copyright-" + detailLine.modelData[0]
-                            width: copyrightTab.width - 78
+                            width: presentationTab.width - 78
                             height: 28
                             font.pixelSize: 13
                             validator: detailLine.number ? digits : null
