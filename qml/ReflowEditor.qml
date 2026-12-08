@@ -51,6 +51,10 @@ Item {
 
     // The PresentationEditor that has the presentation open
     required property var editor
+    // The shape of the slides' thumbnails: the presentation's size (its first slide's,
+    // slidesize.h), as the show's grid has it (SlideGrid's slideWide)
+    readonly property real slideWide: editor.slideSize.width ?? 1920
+    readonly property real slideHigh: editor.slideSize.height ?? 1080
     // The colour of a slide's group, as the slide grid has it
     property var groupColor: (slide) => "#2b2d31"
     // The url of a picture to show behind the slide with this id, or ""
@@ -439,7 +443,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         readonly property int columns: Math.max(1, Math.floor(width / reflow.thumbnail))
         cellWidth: Math.floor(width / columns)
-        cellHeight: Math.round((cellWidth - 16) * 9 / 16) + 30
+        cellHeight: Math.round((cellWidth - 16) * reflow.slideHigh / reflow.slideWide) + 30
         model: reflow.editor
 
         ScrollBar.vertical: ScrollBar {}
@@ -486,7 +490,7 @@ Item {
                     x: 3
                     y: 3
                     width: parent.width - 6
-                    height: Math.round(width * 9 / 16)
+                    height: Math.round(width * reflow.slideHigh / reflow.slideWide)
                     color: "black"
 
                     Image {

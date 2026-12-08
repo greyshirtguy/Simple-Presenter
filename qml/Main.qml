@@ -4348,7 +4348,10 @@ Window {
         const panel = quickEditLoader.item
         const about = "Slide " + (index + 1) + " of “" + document.name + "”"
         const at = cell ? cell.mapToItem(quickEditLoader, 0, 0) : null
-        const near = at ? { x: at.x, y: at.y, width: cell.width, height: cell.width * 9 / 16 } : null
+        // (The thumbnail, in the presentation's shape: its first slide's, as SlideGrid's)
+        const first = document.slides[0]
+        const shape = first.width > 0 && first.height > 0 ? first.height / first.width : 9 / 16
+        const near = at ? { x: at.x, y: at.y, width: cell.width, height: cell.width * shape } : null
         if (!report(panel.show(entry.file, catalog.workspacePath, slide.id, about, slideBackdrop(slide.id), near, (changed) => {
             Log.note("edit", "quick edit of slide " + (index + 1) + " of " + quoted(entry.name) + " put away; "
                      + (changed ? "what was typed was saved as it was typed" : "nothing was changed"))

@@ -503,11 +503,16 @@ while the audience screen is 1920x1080; the screen made Combined, 3840x1080, the
 there and drawn, and the slide is drawn in the middle half of the operator's preview.
 The sign's menu has the screen's size; picked, every slide is 3840x1080, the block
 twice as wide and as far along, as high and as far down, the sign gone and the slide
-drawn across the whole preview. Then the editor's Presentation tab: the size, Custom,
-the sign drawn, the copyright details under them; the screen picked, the block in the
-right third of the slide the editor draws, as one step to undo; words typed in a text
-box; a height typed, the block twice as far down and twice as high, the words twice
-the size and drawn twice as high; undone, the words as they were; undone to the start.
+drawn across the whole preview, and its thumbnails 32:9 and filled by the slide in the
+grid, Table View and Easy View, and at the smallest. A background video's three icons
+on a slide of Demo's, one over another in a 16:9 thumbnail; the slide made 3840x1080,
+side by side in its thumbnail at the smallest, inside it. Then the editor's
+Presentation tab: the size, Custom, the sign drawn, the copyright details under them;
+the screen picked, the block in the right third of the slide the editor draws and of
+its thumbnail in the list, 32:9, as one step to undo; words typed in a text box; a
+height typed, the block twice as far down and twice as high, the words twice the size
+and drawn twice as high, the list's thumbnail 16:9; undone, the words as they were;
+undone to the start.
 The files are read with `protoc` after: the first is as it was but for the two widths,
 the second as it was to the byte.
 

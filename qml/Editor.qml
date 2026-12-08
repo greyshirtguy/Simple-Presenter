@@ -175,6 +175,11 @@ Rectangle {
 
     readonly property alias editor: editor
     readonly property alias canvas: canvas
+    // The shape of the slides' thumbnails in the list: a presentation's size (its first
+    // slide's, slidesize.h), as the show's grid has it (SlideGrid's slideWide); 1920 by
+    // 1080 for anything else the editor opens, as it always was
+    readonly property real slideWide: editor.slideSize.width ?? 1920
+    readonly property real slideHigh: editor.slideSize.height ?? 1080
     readonly property alias inspector: inspector
     readonly property var families: bridge.fontFamilies()
     readonly property color accentColor: "#ff8a1f"
@@ -845,7 +850,7 @@ Rectangle {
                 readonly property bool lightFrame: 0.299 * frame.r + 0.587 * frame.g + 0.114 * frame.b > 0.6
 
                 width: ListView.view.width
-                height: (width - 36 - 6) * 9 / 16 + 3 + 22 + 10
+                height: (width - 36 - 6) * screen.slideHigh / screen.slideWide + 3 + 22 + 10
 
                 // The slide being worked on is ringed.
                 Rectangle {
@@ -876,7 +881,7 @@ Rectangle {
                         x: 3
                         y: 3
                         width: parent.width - 6
-                        height: width * 9 / 16
+                        height: width * screen.slideHigh / screen.slideWide
                         // (A mask is drawn on grey: see the canvas's pageColor.)
                         color: canvas.pageColor
 

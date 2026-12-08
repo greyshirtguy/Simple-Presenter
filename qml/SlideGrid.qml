@@ -62,6 +62,17 @@ Item {
     readonly property bool easy: win.slideView === "easy"
     readonly property bool table: win.slideView === "table"
     readonly property var viewFormat: table ? win.tableFormat : win.easyFormat
+    // The presentation's first slide, whose size is the presentation's (slidesize.h), or
+    // null; and the shape of its thumbnails, which is that size's (1920 by 1080 for one
+    // that says none, or for no slides): a presentation for a screen of two outputs side by
+    // side, 3840 by 1080, has thumbnails twice as wide as they are high. (The maintainer,
+    // 2026-12-08: "they should be 32:9 at that size", as ProPresenter's are.) A slide of
+    // another size than the first is drawn in it as large as it fits, as Slide draws one.
+    // Worked out when the presentation is read, and handed to the cells as two numbers,
+    // which come out as they always were for a presentation of 1920 by 1080.
+    readonly property var firstSlide: win.document?.slides?.[0] ?? null
+    readonly property real slideWide: firstSlide !== null && firstSlide.width > 0 && firstSlide.height > 0 ? firstSlide.width : 1920
+    readonly property real slideHigh: firstSlide !== null && firstSlide.width > 0 && firstSlide.height > 0 ? firstSlide.height : 1080
 
     // A press on a slide, which may become its being carried onto the timeline: where it
     // was in the window, when (DragStart.now()), and whether it has become that. Kept here, once,
@@ -703,7 +714,7 @@ Item {
             Loader {
                 id: sizeWarning
 
-                readonly property var first: slides.win.document?.slides?.[0] ?? null
+                readonly property var first: slides.firstSlide
 
                 objectName: "gridSizeWarning"
                 active: first !== null && !Screens.audience.some(s => s.width === first.width && s.height === first.height)
@@ -1003,6 +1014,13 @@ Item {
         // maintainer's asking, 2026-11-14)
         readonly property real labelHeight: 22
         readonly property int frameWidth: 4
+        // Whether a thumbnail is high enough for the icons of a slide's media to be one over
+        // another in its top left corner (a video's three, 18 high and 3 apart, from 4 down,
+        // with a pixel to spare); if not, they are side by side, and do not hang down over
+        // the slide's number and label. A thumbnail of 16:9 in the grid always is; one of a
+        // presentation twice as wide (32:9, see slides.slideWide) at the grid's smaller
+        // sizes is not, and in Table View at its smallest nor is one of 16:9.
+        readonly property bool badgesStacked: cellHeight - 12 - frameWidth - labelHeight >= 4 + 3 * 18 + 2 * 3 + 1
 
         anchors.left: parent.left
         anchors.right: parent.right
@@ -1013,8 +1031,10 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         cellWidth: Math.floor((width - 12) / columns)
-        // (A row of Table View is as high as the cell at its left, of the thumbnail's width)
-        cellHeight: ((slides.table ? slides.win.tableThumbnailWidth : cellWidth - 12) - 2 * frameWidth) * 9 / 16 + frameWidth + labelHeight + 12
+        // (A row of Table View is as high as the cell at its left, of the thumbnail's width;
+        // the thumbnail is in the presentation's shape, see slideWide)
+        cellHeight: ((slides.table ? slides.win.tableThumbnailWidth : cellWidth - 12) - 2 * frameWidth) * slides.slideHigh / slides.slideWide
+                    + frameWidth + labelHeight + 12
         // One row beyond what is in view is kept ready, so that scrolling does not wait for
         // thumbnails to be built, and no more: each is a slide drawn afresh.
         cacheBuffer: Math.max(0, cellHeight)
@@ -1109,7 +1129,7 @@ Item {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: grid.frameWidth
-                    height: width * 9 / 16
+                    height: width * slides.slideHigh / slides.slideWide
                     color: "black"
 
                     // The media the cue triggers alongside the slide: what the slide is drawn
@@ -1215,8 +1235,10 @@ Item {
 
                         // Its media, as two icons, one over the other: whether it is a
                         // background or a foreground, and under that, for a video, how
-                        // it plays on from its end.
-                        Column {
+                        // it plays on from its end. Side by side instead, in a thumbnail
+                        // too low for them to be one over another (grid.badgesStacked).
+                        Grid {
+                            columns: grid.badgesStacked ? 1 : 2
                             spacing: 3
                             visible: cell.modelData.mediaName !== ""
 
@@ -1259,7 +1281,8 @@ Item {
                                 active: cell.modelData.mediaName !== "" && cell.modelData.mediaVideo
                                 visible: active
 
-                                sourceComponent: Column {
+                                sourceComponent: Grid {
+                                    columns: grid.badgesStacked ? 1 : 2
                                     spacing: 3
 
                                     ActionIcon {

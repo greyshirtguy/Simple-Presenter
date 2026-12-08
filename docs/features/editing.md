@@ -104,10 +104,11 @@ choose between three ways of working. **Slides** is everything described here.
   draws a slide as large as it fits, in its own proportions. The editor's
   **Presentation** tab has the size, typed, or picked under **Screen** from the audience
   [screens](screens.md) by name: a presentation for a screen of two outputs side by
-  side is made 3840 x 1080, and fills it. Every slide is made that size, and what is on
-  it is moved and sized with it, across and down each by its own measure: a box across
-  the whole of a 1920 x 1080 slide is across the whole of a 3840 x 1080 one, as high as
-  it was. The words grow or shrink with the height alone: made 3840 x 1080 they keep
+  side is made 3840 x 1080, and fills it; its thumbnails, over the slides in the show,
+  in the editor's list and in Reflow, are its slides' shape. Every slide is made that
+  size, and what is on it is moved and sized with it, across and down each by its own
+  measure: a box across the whole of a 1920 x 1080 slide is across the whole of a
+  3840 x 1080 one, as high as it was. The words grow or shrink with the height alone: made 3840 x 1080 they keep
   their size, and made 3840 x 1024 they are 1024/1080 of it, as ProPresenter does.
   Margins, line spacing, and the outlines and shadows of boxes keep theirs. In the
   editor it is one step to undo. Where the size is no audience screen's, a yellow
